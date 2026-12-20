@@ -76,6 +76,15 @@
     padding: 12px; font-size: 16px; outline: none;
   }
   .hint { color: var(--sub); font-size: 12px; text-align: center; margin: 8px 0 16px; }
+  .input-bar { flex-wrap: wrap; }
+  #chat { padding-bottom: 150px; }
+  .chips {
+    width: 100%; display: flex; gap: 6px;
+    overflow-x: auto; white-space: nowrap; padding-bottom: 2px;
+  }
+  .chips button { flex: none; padding: 7px 12px; font-size: 13px; border-radius: 20px; }
+  .msg.tip { background: #2a2416; border: 1px solid #5c4a1f; }
+  .tip-title { color: var(--accent2); font-size: 12px; font-weight: 700; margin-bottom: 4px; }
 </style>
 </head>
 <body>
@@ -105,12 +114,20 @@
     <button class="back" onclick="showScreen('home')">←</button>
     <h2>AI 선생님 <small>지금은 연습용 응답이에요</small></h2>
   </div>
-  <p class="hint">你好, 谢谢, 再见 같은 말을 입력해 보세요</p>
+  <p class="hint">한국어로 편하게 입력해 보세요. 중국어로 바꿔서 알려 드려요!</p>
   <div id="messages"></div>
 </section>
 
 <div class="input-bar" id="inputBar" style="display:none">
-  <input id="userInput" type="text" placeholder="중국어로 입력해 보세요" autocomplete="off">
+  <div class="chips">
+    <button onclick="quickSend('안녕하세요')">안녕하세요</button>
+    <button onclick="quickSend('고마워요')">고마워요</button>
+    <button onclick="quickSend('이름이 뭐예요?')">이름이 뭐예요?</button>
+    <button onclick="quickSend('배고파요')">배고파요</button>
+    <button onclick="quickSend('얼마예요?')">얼마예요?</button>
+    <button onclick="quickSend('잘 가요')">잘 가요</button>
+  </div>
+  <input id="userInput" type="text" placeholder="한국어 또는 중국어로 입력하세요" autocomplete="off">
   <button class="primary" onclick="sendMessage()">전송</button>
 </div>
 
@@ -163,21 +180,60 @@
   }
 
   // ----- 규칙 기반 응답 (나중에 실제 AI로 바꿀 부분) -----
+  // keys: 한국어나 중국어로 이런 말이 들어 있으면 이 규칙을 씁니다 (위에서부터 먼저 찾습니다)
+  // say: 사용자가 한 말을 중국어로 바꾼 표현 / reply: 선생님의 대답
   const rules = [
-    { keys: ["你好", "您好", "안녕"], reply: { hanzi: "你好！你今天好吗？", pinyin: "nǐ hǎo! nǐ jīn tiān hǎo ma?", ko: "안녕하세요! 오늘 잘 지내요?" } },
-    { keys: ["我很好", "很好", "好"], reply: { hanzi: "太好了！", pinyin: "tài hǎo le!", ko: "정말 잘됐네요!" } },
-    { keys: ["谢谢", "감사"], reply: { hanzi: "不客气！", pinyin: "bú kè qi!", ko: "천만에요!" } },
-    { keys: ["再见", "잘가"], reply: { hanzi: "再见！明天见！", pinyin: "zài jiàn! míng tiān jiàn!", ko: "안녕히 가세요! 내일 봐요!" } },
-    { keys: ["名字", "이름"], reply: { hanzi: "我叫你好老师。你叫什么名字？", pinyin: "wǒ jiào nǐ hǎo lǎo shī. nǐ jiào shén me míng zi?", ko: "저는 니하오 선생님이에요. 이름이 뭐예요?" } },
-    { keys: ["韩国", "한국"], reply: { hanzi: "你是韩国人啊！欢迎！", pinyin: "nǐ shì hán guó rén a! huān yíng!", ko: "한국 사람이군요! 환영해요!" } }
+    { keys: ["잘가", "잘 가", "안녕히", "또 봐", "再见"],
+      say: { hanzi: "再见！", pinyin: "zài jiàn!" },
+      reply: { hanzi: "再见！明天见！", pinyin: "zài jiàn! míng tiān jiàn!", ko: "안녕히 가세요! 내일 봐요!" } },
+    { keys: ["안녕", "하이", "你好", "您好"],
+      say: { hanzi: "你好！", pinyin: "nǐ hǎo!" },
+      reply: { hanzi: "你好！你今天好吗？", pinyin: "nǐ hǎo! nǐ jīn tiān hǎo ma?", ko: "안녕하세요! 오늘 잘 지내요?" } },
+    { keys: ["잘 지내", "잘지내", "좋아", "괜찮", "很好"],
+      say: { hanzi: "我很好。", pinyin: "wǒ hěn hǎo." },
+      reply: { hanzi: "太好了！", pinyin: "tài hǎo le!", ko: "정말 잘됐네요!" } },
+    { keys: ["고마", "감사", "땡큐", "谢谢"],
+      say: { hanzi: "谢谢！", pinyin: "xiè xie!" },
+      reply: { hanzi: "不客气！", pinyin: "bú kè qi!", ko: "천만에요!" } },
+    { keys: ["미안", "죄송", "对不起"],
+      say: { hanzi: "对不起。", pinyin: "duì bu qǐ." },
+      reply: { hanzi: "没关系！", pinyin: "méi guān xi!", ko: "괜찮아요!" } },
+    { keys: ["이름", "名字"],
+      say: { hanzi: "你叫什么名字？", pinyin: "nǐ jiào shén me míng zi?" },
+      reply: { hanzi: "我叫你好老师。你叫什么名字？", pinyin: "wǒ jiào nǐ hǎo lǎo shī. nǐ jiào shén me míng zi?", ko: "저는 니하오 선생님이에요. 이름이 뭐예요?" } },
+    { keys: ["한국", "韩国"],
+      say: { hanzi: "我是韩国人。", pinyin: "wǒ shì hán guó rén." },
+      reply: { hanzi: "你是韩国人啊！欢迎！", pinyin: "nǐ shì hán guó rén a! huān yíng!", ko: "한국 사람이군요! 환영해요!" } },
+    { keys: ["배고파", "배고프", "饿"],
+      say: { hanzi: "我饿了。", pinyin: "wǒ è le." },
+      reply: { hanzi: "我们去吃饭吧！", pinyin: "wǒ men qù chī fàn ba!", ko: "우리 밥 먹으러 가요!" } },
+    { keys: ["얼마", "多少钱"],
+      say: { hanzi: "多少钱？", pinyin: "duō shao qián?" },
+      reply: { hanzi: "这个二十块。", pinyin: "zhè ge èr shí kuài.", ko: "이건 20위안이에요." } },
+    { keys: ["모르겠", "몰라", "이해", "不懂"],
+      say: { hanzi: "我不懂。", pinyin: "wǒ bù dǒng." },
+      reply: { hanzi: "没问题，我慢慢说。", pinyin: "méi wèn tí, wǒ màn man shuō.", ko: "괜찮아요, 천천히 말할게요." } },
+    { keys: ["중국어", "공부", "中文"],
+      say: { hanzi: "我在学中文。", pinyin: "wǒ zài xué zhōng wén." },
+      reply: { hanzi: "你真棒！加油！", pinyin: "nǐ zhēn bàng! jiā yóu!", ko: "정말 대단해요! 힘내요!" } }
   ];
-  const fallback = { hanzi: "加油！再说一次吧。", pinyin: "jiā yóu! zài shuō yí cì ba.", ko: "힘내요! 한 번 더 말해 볼까요?" };
+  const fallback = { hanzi: "这句话我还在学习中。", pinyin: "zhè jù huà wǒ hái zài xué xí zhōng.", ko: "이 말은 아직 배우는 중이에요. 아래 예시 버튼을 눌러 보세요!" };
 
-  function getReply(text) {
+  function getRule(text) {
     for (const rule of rules) {
-      if (rule.keys.some(k => text.includes(k))) return rule.reply;
+      if (rule.keys.some(k => text.includes(k))) return rule;
     }
-    return fallback;
+    return null;
+  }
+
+  // 중국어 한 줄(한자 + 병음 + 듣기 버튼)을 만듭니다
+  function chineseLine(hanzi, pinyin) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = "<div></div><div class='py'></div><button class='speak'>🔊 듣기</button>";
+    wrap.children[0].textContent = hanzi;
+    wrap.children[1].textContent = pinyin;
+    wrap.querySelector(".speak").onclick = () => speak(hanzi);
+    return wrap;
   }
 
   function addMessage(who, content) {
@@ -185,17 +241,29 @@
     box.className = "msg " + who;
     if (who === "me") {
       box.textContent = content;
+    } else if (who === "tip") {
+      // 사용자가 한 말을 중국어로 알려 주는 말풍선
+      box.className = "msg ai tip";
+      const title = document.createElement("div");
+      title.className = "tip-title";
+      title.textContent = "💡 중국어로는 이렇게 말해요";
+      box.appendChild(title);
+      box.appendChild(chineseLine(content.hanzi, content.pinyin));
     } else {
-      box.innerHTML =
-        "<div></div><div class='py'></div><div class='ko'></div>" +
-        "<button class='speak'>🔊 듣기</button>";
-      box.children[0].textContent = content.hanzi;
-      box.children[1].textContent = content.pinyin;
-      box.children[2].textContent = content.ko;
-      box.querySelector(".speak").onclick = () => speak(content.hanzi);
+      box.appendChild(chineseLine(content.hanzi, content.pinyin));
+      const ko = document.createElement("div");
+      ko.className = "ko";
+      ko.textContent = content.ko;
+      box.firstChild.insertBefore(ko, box.firstChild.querySelector(".speak"));
     }
     document.getElementById("messages").appendChild(box);
     window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  // 예시 버튼을 누르면 그 말을 바로 보냅니다
+  function quickSend(text) {
+    document.getElementById("userInput").value = text;
+    sendMessage();
   }
 
   function sendMessage() {
@@ -204,7 +272,14 @@
     if (!text) return;
     addMessage("me", text);
     input.value = "";
-    setTimeout(() => addMessage("ai", getReply(text)), 500);
+    const rule = getRule(text);
+    if (rule) {
+      // 1) 내가 한 말을 중국어로 알려 주고  2) 선생님이 중국어로 대답합니다
+      setTimeout(() => addMessage("tip", rule.say), 400);
+      setTimeout(() => addMessage("ai", rule.reply), 1000);
+    } else {
+      setTimeout(() => addMessage("ai", fallback), 500);
+    }
   }
 
   document.getElementById("userInput").addEventListener("keydown", e => {
