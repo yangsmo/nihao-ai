@@ -201,6 +201,9 @@ nav.tabs button.on { color: var(--red); font-weight: 800; }
 .msg.me { align-self: flex-end; background: var(--red); border-color: var(--red); color: #fff; border-radius: 18px; border-bottom-right-radius: 6px; }
 .msg.tip { background: #261c12; border-color: #5c4420; }
 .msg.ok { background: #13261b; border-color: #2f6b49; }
+.msg.fix { background: #1a2030; border-color: #34507a; }
+.ai-status { display: inline-flex; align-items: center; gap: 6px; }
+.ai-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; box-shadow: 0 0 8px var(--ok); }
 .msg .hz { font-size: 21px; }
 .msg .ko { color: var(--muted); font-size: 13px; }
 .msg .acts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
@@ -1066,6 +1069,12 @@ function rateMem(g) {
    ★ 다음 단계: teacherReply() 함수를 Cloudflare Workers AI 호출로 바꾸면
      실제 AI 선생님이 돼요. 화면 코드는 그대로 쓸 수 있어요.
    ========================================================= */
+// ★ AI 선생님 주소: Cloudflare Worker를 만든 뒤 그 주소를 따옴표 안에 넣어요.
+//   비워 두면 연습용(규칙 기반) 응답으로 작동해요.
+const AI_URL = "https://nihao-ai-teacher.ysm051117.workers.dev/";
+let aiFailed = false;   // 이번 사용 중에 AI 연결이 실패했는지
+const aiOn = () => !!AI_URL && navigator.onLine !== false;
+
 let chatMode = "mission", missionIdx = 0, missionDone = false, log = [], busy = false;
 const normalize = s => s.replace(/[\s。！？?!，,、.~]/g, "");
 const hasKorean = s => /[가-힣]/.test(s);
@@ -1073,7 +1082,7 @@ const hasKorean = s => /[가-힣]/.test(s);
 function resetChat() {
   log = []; missionDone = false;
   if (chatMode === "mission") { const m = missions[missionIdx]; log.push({ who: "ai", h: m.teacher[0], p: m.teacher[1], k: m.teacher[2] }); }
-  else log.push({ who: "ai", h: "你好！我是你的中文老师。", p: "nǐ hǎo! wǒ shì nǐ de Zhōngwén lǎoshī.", k: "안녕하세요! 저는 당신의 중국어 선생님이에요. 한국어로 말해도 괜찮아요." });
+  else log.push({ who: "ai", h: "你好！我是你的中文老师。", p: "nǐ hǎo! wǒ shì nǐ de Zhōngwén lǎoshī.", k: "안녕하세요! 저는 당신의 중국어 선생님이에요. " + (aiOn() ? "무엇이든 중국어나 한국어로 말해 보세요." : "한국어로 말해도 괜찮아요.") });
 }
 function chatView() {
   if (!log.length) resetChat();
@@ -1087,7 +1096,9 @@ function chatView() {
       ? '<div class="card mt"><div class="between"><span class="eyebrow">MISSION ' + (missionIdx + 1) + ' / ' + missions.length + '</span><span class="tiny">' + missions.map((_, i) => i < missionIdx ? "●" : i === missionIdx ? "◉" : "○").join(" ") + '</span></div>' +
         '<h3 class="mt">' + m.title + '</h3><p class="muted">🎯 ' + m.goal + '</p>' +
         (missionDone ? '<button class="btn red full mt" onclick="nextMission()">' + (missionIdx + 1 < missions.length ? "다음 미션 →" : "처음 미션부터 다시") + '</button>' : '<button class="link mt" onclick="hint()">💡 힌트 보기</button>') + '</div>'
-      : '<p class="tiny mt">⚠️ 지금은 연습용 응답이에요. 정해진 표현만 알아들어요. (다음 단계에서 실제 AI 연결 예정)</p>') +
+      : "") +
+    (aiOn() && !aiFailed ? '<p class="tiny mt ai-status"><i></i>AI 선생님 연결됨 · 자유롭게 말하면 틀린 곳도 고쳐 드려요</p>'
+      : '<p class="tiny mt">⚠️ 지금은 연습용 응답이에요. 정해진 표현만 알아들어요.</p>') +
     '<div class="msgs" id="msgs">' + log.map(msgHTML).join("") + (busy ? '<div class="msg typing"><span></span><span></span><span></span></div>' : "") + '</div>' +
     '<div class="composer">' + (chips.length ? '<div class="chips">' + chips.map(c => '<button class="chip" onclick="quick(\'' + c + '\')">' + c + '</button>').join("") + '</div>' : "") +
     '<form onsubmit="send(event)"><button type="button" class="micbtn" id="chatMic" onclick="chatVoice()" aria-label="중국어로 말하기">🎤</button><input id="msgIn" placeholder="입력하거나 🎤로 중국어 말하기" autocomplete="off" maxlength="200" aria-label="메시지"><button class="btn red">전송</button></form></div>'
@@ -1097,6 +1108,9 @@ function chatView() {
 function msgHTML(x, i) {
   if (x.who === "me") return '<div class="msg me">' + esc(x.text) + '</div>';
   if (x.who === "note") return '<div class="msg ' + (x.ok ? "ok" : "tip") + '">' + esc(x.text) + '</div>';
+  if (x.who === "fix") return '<div class="msg fix"><div class="tiny">✏️ 이렇게 고치면 더 자연스러워요</div><div class="hz zh">' + esc(x.h) + '</div>' + py(x.p) +
+    (x.why ? '<div class="ko">' + esc(x.why) + '</div>' : "") +
+    '<div class="acts"><button class="mini" onclick="sayMsg(' + i + ')">🔊 듣기</button><button class="mini red" onclick="sendZh(' + i + ')">➜ 고친 문장으로 말하기</button></div></div>';
   return '<div class="msg ' + (x.who === "tip" ? "tip" : "") + '">' + (x.title ? '<div class="tiny">' + esc(x.title) + '</div>' : "") +
     '<div class="hz zh">' + esc(x.h) + '</div>' + py(x.p) + (x.k ? '<div class="ko">' + esc(x.k) + '</div>' : "") +
     '<div class="acts"><button class="mini" onclick="sayMsg(' + i + ')">🔊 듣기</button>' + (x.who === "tip" ? '<button class="mini red" onclick="sendZh(' + i + ')">➜ 중국어로 보내기</button>' : "") + '</div></div>';
@@ -1133,8 +1147,59 @@ async function submit(text, typed) {
   const q = $("msgIn"); if (q && typed) q.focus();
 }
 
-// 선생님 답장 만들기 (지금은 규칙 기반)
+// 선생님 답장 만들기: AI 선생님이 연결되어 있으면 AI가, 아니면 규칙으로 답해요
 async function teacherReply(text) {
+  if (aiOn()) {
+    const ai = await askAI(text);
+    if (ai) return ai;
+  }
+  return ruleReply(text);
+}
+
+// 최근 대화를 AI가 이해하는 모양으로 바꿔요
+function aiHistory() {
+  return log.slice(0, -1).filter(x => x.who === "me" || x.who === "ai")
+    .map(x => x.who === "me" ? { role: "user", content: x.text } : { role: "assistant", content: x.h + (x.k ? " (" + x.k + ")" : "") })
+    .slice(-8);
+}
+
+async function askAI(text) {
+  const m = missions[missionIdx];
+  const clean = normalize(text);
+  // 미션 정답은 앱이 먼저 바로 확인해요
+  const localPass = chatMode === "mission" && !missionDone && m.accept.test(clean);
+  try {
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 20000);
+    const res = await fetch(AI_URL, {
+      method: "POST", signal: ctrl.signal, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text, history: aiHistory(), mode: chatMode,
+        mission: chatMode === "mission" ? { title: m.title, teacher: m.teacher[0], goal: m.goal } : null
+      })
+    });
+    clearTimeout(timer);
+    const d = await res.json();
+    if (!res.ok || !d.reply) throw new Error(d.error || "응답 오류");
+    aiFailed = false;
+    const out = [];
+    if (d.say && hasKorean(text)) out.push({ who: "tip", title: "💡 중국어로는 이렇게 말해요", h: d.say.h, p: d.say.p });
+    if (d.fix && !hasKorean(text) && normalize(d.fix.h) !== clean) out.push({ who: "fix", h: d.fix.h, p: d.fix.p, why: d.fix.why });
+    out.push({ who: "ai", h: d.reply.h, p: d.reply.p, k: d.reply.k });
+    if (chatMode === "mission" && !missionDone && (localPass || (d.success && /[\u4e00-\u9fff]/.test(text) && !hasKorean(text)))) {
+      missionDone = true; addXP(15);
+      out.push({ who: "note", text: "🎉 미션 성공! +15 XP", ok: true });
+    }
+    return out;
+  } catch (e) {
+    const first = !aiFailed; aiFailed = true;
+    const out = ruleReply(text);
+    if (first) out.unshift({ who: "note", text: "AI 선생님과 연결이 잠시 안 돼서 연습용 응답으로 답할게요. (" + String(e.message || e).slice(0, 60) + ")" });
+    return out;
+  }
+}
+
+// 연습용(규칙 기반) 답장
+function ruleReply(text) {
   const clean = normalize(text);
   if (chatMode === "mission") {
     const m = missions[missionIdx];

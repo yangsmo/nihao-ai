@@ -67,7 +67,11 @@
 ### 🔥 학습 기록
 XP와 레벨, 하루 목표(50 XP) 링, 연속 학습일, 최근 7일 그래프, 정답률, 발음 속도 설정
 
-> 현재 회화 응답은 규칙 기반 예시입니다. 실제 AI는 다음 단계에서 Cloudflare Workers AI로 연결할 예정이며, 코드에 연결할 자리(`teacherReply` 함수)를 미리 만들어 두었습니다.
+### 🤖 AI 선생님 (Cloudflare Workers AI)
+- 자유 회화와 회화 미션에서 **실제 AI 선생님**이 대화합니다 (모델: GLM-4.7-Flash)
+- 한국어로 말하면 중국어 표현을 알려 주고, 틀린 중국어는 **✏️ 고친 문장과 이유**를 설명합니다
+- 모든 답장에 한자 · 병음 · 한국어 뜻 · 🔊 발음이 함께 나옵니다
+- AI 연결이 안 될 때는 자동으로 연습용(규칙 기반) 응답으로 전환됩니다
 
 ---
 
@@ -78,6 +82,7 @@ XP와 레벨, 하루 목표(50 XP) 링, 연속 학습일, 최근 7일 그래프,
 | `index.html` | 앱 전체 (화면, 디자인, 학습 내용, 기능) |
 | `manifest.webmanifest` | 앱 이름, 아이콘, 색깔 등 설치 정보 |
 | `sw.js` | 서비스 워커 (오프라인 실행) |
+| `worker.js` | AI 선생님 서버 코드 (Cloudflare Worker에 배포, 참고용) |
 | `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | 앱 아이콘 |
 
 ---
@@ -100,6 +105,7 @@ XP와 레벨, 하루 목표(50 XP) 링, 연속 학습일, 최근 7일 그래프,
 | 언어 | HTML, CSS, JavaScript |
 | 음성 | Web Speech API (SpeechSynthesis 발음 듣기, SpeechRecognition 발음 체크) |
 | 앱 설치·오프라인 | PWA (Web App Manifest, Service Worker) |
+| AI | Cloudflare Workers + Workers AI (GLM-4.7-Flash) |
 | 저장 | localStorage (학습 기록, 단어장, 오답 노트, 기억 카드) |
 | 배포 | GitHub Pages |
 | 서비스 형태 | 모바일 웹 |
@@ -126,17 +132,21 @@ XP와 레벨, 하루 목표(50 XP) 링, 연속 학습일, 최근 7일 그래프,
 | 3.0 | 전체 새 디자인, 수업 6개, 4가지 퀴즈, 문장 만들기, 회화 미션 5개, 플래시카드, 오답 노트, 기록 | ✅ |
 | 3.1 | 망각 곡선 기반 기억 복습(간격 반복), 망각 곡선 그래프 | ✅ |
 | 3.2 | 🎤 발음 체크, 회화 음성 입력, 📱 PWA 앱 설치·오프라인 | ✅ |
-| 다음 | 실제 AI 선생님 대화 (Cloudflare Workers AI) | 🔜 |
-| 다음 | 실시간 문법 교정 | 🔜 |
+| 4.0 | 🤖 실제 AI 선생님 대화 + 문법 교정 (Cloudflare Workers AI) | ✅ |
+| 다음 | ✍️ 한자 획순, HSK 1급 단어 확장, 학습 기록 백업 | 🔜 |
 
-### 다음 목표: 실제 AI 선생님 연결
+### 🤖 AI 선생님 구조
 
-- 사용자가 입력한 중국어 문장 이해하기
-- 문법 오류를 바로 교정하기
-- 중국어와 한국어를 함께 사용해 설명하기
-- 대화 맥락을 기억하며 자연스럽게 대화하기
+```
+[앱 (GitHub Pages)] → 학습자의 말 → [Cloudflare Worker] → [Workers AI · GLM-4.7-Flash]
+                     ← 한자 · 병음 · 뜻 · 고친 문장 (JSON) ←
+```
 
-AI는 Cloudflare Workers AI를 사용합니다. 별도의 API 키를 GitHub에 올리지 않고, Cloudflare Workers 서버 쪽에서만 AI를 호출하는 방식으로 개발할 예정입니다.
+- 사용자가 입력한 중국어 문장 이해, 문법 오류 교정
+- 한국어로 말하면 중국어 표현 안내
+- 최근 대화 8개를 기억하며 자연스럽게 대화
+
+AI는 Cloudflare Workers AI를 사용합니다. API 키 없이 Worker의 AI 바인딩으로 호출하므로 GitHub에 비밀 정보가 올라가지 않고, Worker는 이 사이트에서 온 요청만 받습니다.
 
 ---
 
