@@ -2,293 +2,910 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
-<title>你好 AI - AI와 함께 시작하는 나의 첫 중국어</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<meta name="description" content="你好 AI - AI와 함께 시작하는 나의 첫 중국어">
+<title>你好 AI · 나의 첫 중국어</title>
 <style>
-  :root {
-    --bg: #0f1115;
-    --card: #1a1d24;
-    --card2: #232733;
-    --text: #e9ebf0;
-    --sub: #9aa0ad;
-    --accent: #ff5a5f;
-    --accent2: #ffb347;
-    --me: #3b82f6;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, "Noto Sans KR", "Noto Sans SC", sans-serif;
-    max-width: 480px;
-    margin: 0 auto;
-    min-height: 100vh;
-  }
-  .screen { display: none; padding: 20px 16px 100px; }
-  .screen.active { display: block; }
+/* =========================================================
+   1. 색깔과 기본 스타일
+   빨간색(--red)이 앱의 대표 색이에요. 여기 값만 바꾸면 전체 색이 바뀝니다.
+   ========================================================= */
+:root {
+  color-scheme: dark;
+  --bg: #0e0f13;
+  --panel: #17191f;
+  --panel2: #1f2229;
+  --line: #2b2f38;
+  --text: #f3f1ee;
+  --muted: #9b9fab;
+  --red: #ff5a5f;
+  --red-deep: #c9303a;
+  --gold: #ffc56b;
+  --ok: #5fd39a;
+  /* 성조 색깔: 1성 빨강, 2성 노랑, 3성 초록, 4성 파랑, 경성 회색 */
+  --t1: #ff7b7b; --t2: #ffc56b; --t3: #5fd39a; --t4: #6aaeff; --t0: #8d919c;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Malgun Gothic", "Noto Sans KR", sans-serif;
+  line-height: 1.55; -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; min-height: 40px; touch-action: manipulation; }
+button:active:not(:disabled) { transform: scale(.97); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.zh { font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
 
-  /* 홈 화면 */
-  .logo { font-size: 32px; font-weight: 800; }
-  .logo span { color: var(--accent); }
-  .tagline { color: var(--sub); margin: 6px 0 24px; font-size: 14px; }
-  .card {
-    background: var(--card);
-    border-radius: 18px;
-    padding: 20px;
-    margin-bottom: 16px;
-  }
-  .label { color: var(--accent2); font-size: 13px; font-weight: 700; margin-bottom: 12px; }
-  .hanzi { font-size: 40px; font-weight: 700; }
-  .pinyin { color: var(--accent2); font-size: 18px; margin: 6px 0; }
-  .meaning { color: var(--sub); font-size: 16px; }
-  .row { display: flex; gap: 10px; margin-top: 16px; }
-  button {
-    border: none; border-radius: 12px; padding: 12px 16px;
-    font-size: 15px; font-weight: 600; cursor: pointer;
-    background: var(--card2); color: var(--text);
-  }
-  button.primary { background: var(--accent); color: #fff; }
-  button:active { transform: scale(0.97); }
-  .big-btn { width: 100%; padding: 18px; font-size: 17px; }
+.shell { max-width: 560px; margin: 0 auto; min-height: 100dvh; }
+header.top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 20px 6px;
+}
+.brand { font-size: 22px; font-weight: 900; letter-spacing: -.5px; }
+.brand span { color: var(--red); }
+.pill {
+  font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 99px;
+  background: #2a1a1c; color: var(--gold); border: 1px solid #4a2b2e;
+}
+main { padding: 8px 20px calc(96px + env(safe-area-inset-bottom)); }
 
-  /* 회화 화면 */
-  .chat-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-  .chat-header h2 { font-size: 18px; }
-  .chat-header small { color: var(--sub); display: block; font-weight: 400; font-size: 12px; }
-  .back { padding: 8px 12px; }
-  #messages { display: flex; flex-direction: column; gap: 10px; }
-  .msg { max-width: 82%; padding: 12px 14px; border-radius: 16px; line-height: 1.5; }
-  .msg.ai { background: var(--card); align-self: flex-start; border-bottom-left-radius: 4px; }
-  .msg.me { background: var(--me); align-self: flex-end; border-bottom-right-radius: 4px; }
-  .msg .py { color: var(--accent2); font-size: 13px; }
-  .msg .ko { color: var(--sub); font-size: 13px; }
-  .msg .speak { margin-top: 6px; padding: 4px 10px; font-size: 12px; }
-  .input-bar {
-    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
-    width: 100%; max-width: 480px;
-    display: flex; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    background: var(--bg); border-top: 1px solid var(--card2);
-  }
-  .input-bar input {
-    flex: 1; background: var(--card); color: var(--text);
-    border: 1px solid var(--card2); border-radius: 12px;
-    padding: 12px; font-size: 16px; outline: none;
-  }
-  .hint { color: var(--sub); font-size: 12px; text-align: center; margin: 8px 0 16px; }
-  .input-bar { flex-wrap: wrap; }
-  #chat { padding-bottom: 150px; }
-  .chips {
-    width: 100%; display: flex; gap: 6px;
-    overflow-x: auto; white-space: nowrap; padding-bottom: 2px;
-  }
-  .chips button { flex: none; padding: 7px 12px; font-size: 13px; border-radius: 20px; }
-  .msg.tip { background: #2a2416; border: 1px solid #5c4a1f; }
-  .tip-title { color: var(--accent2); font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+h1 { font-size: 26px; letter-spacing: -.6px; line-height: 1.3; }
+h2 { font-size: 19px; letter-spacing: -.3px; }
+h3 { font-size: 16px; }
+.muted { color: var(--muted); font-size: 14px; }
+.tiny { color: var(--muted); font-size: 12px; }
+.eyebrow { color: var(--red); font-size: 12px; font-weight: 800; letter-spacing: .6px; }
+.mt { margin-top: 12px; } .mt2 { margin-top: 22px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stack { display: grid; gap: 10px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+.hero {
+  position: relative; overflow: hidden; border-radius: 22px; padding: 22px;
+  background: linear-gradient(135deg, #d9343e 0%, #8e1d28 100%);
+  box-shadow: 0 10px 30px #c9303a33;
+}
+.hero::after {
+  content: attr(data-mark); position: absolute; right: 10px; bottom: -34px;
+  font-size: 130px; font-weight: 900; color: #ffffff14; pointer-events: none;
+}
+.hero > * { position: relative; z-index: 1; }
+.hero .eyebrow { color: #ffd9d9; }
+.hero p { color: #ffe3e3; }
+
+.btn { border-radius: 14px; padding: 13px 16px; font-weight: 800; font-size: 15px; }
+.btn.red { background: var(--red); color: #fff; }
+.btn.white { background: #fff; color: #8e1d28; }
+.btn.ghost { background: var(--panel2); border: 1px solid var(--line); }
+.btn.full { width: 100%; }
+.chip {
+  border-radius: 99px; padding: 7px 12px; font-size: 13px; font-weight: 700;
+  background: var(--panel2); border: 1px solid var(--line);
+}
+.chip.on { background: #3a1d20; border-color: var(--red); color: #ffb3b5; }
+.link { color: var(--red); font-weight: 700; font-size: 13px; min-height: 0; padding: 4px 0; }
+
+.progress { height: 8px; background: #2a2d35; border-radius: 99px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--red); border-radius: 99px; transition: width .35s; }
+
+/* 병음과 성조 색깔 */
+.py { font-size: 15px; letter-spacing: .2px; }
+.t1 { color: var(--t1); } .t2 { color: var(--t2); } .t3 { color: var(--t3); }
+.t4 { color: var(--t4); } .t0 { color: var(--t0); }
+.hz { font-size: 30px; font-weight: 800; line-height: 1.3; }
+
+/* 아래 메뉴 */
+nav.tabs {
+  position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 20;
+  width: min(100%, 560px); display: grid; grid-template-columns: repeat(5, 1fr);
+  background: #121318f2; backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+nav.tabs button { display: grid; justify-items: center; gap: 1px; font-size: 11px; color: var(--muted); padding: 4px 0; }
+nav.tabs .ico { font-size: 19px; line-height: 1.3; }
+nav.tabs button.on { color: var(--red); font-weight: 800; }
+
+/* 홈 */
+.goal { display: flex; align-items: center; gap: 14px; }
+.ring { width: 64px; height: 64px; flex: none; }
+.ring circle { fill: none; stroke-width: 7; }
+.ring .bg { stroke: #2a2d35; }
+.ring .fg { stroke: var(--red); stroke-linecap: round; transition: stroke-dashoffset .5s; }
+.tile {
+  width: 100%; text-align: left; display: grid; gap: 3px; padding: 15px; border-radius: 16px;
+  background: var(--panel); border: 1px solid var(--line);
+}
+.tile .sym { font-size: 22px; font-weight: 900; color: var(--red); }
+.tile small { color: var(--muted); font-size: 12px; }
+
+/* 수업 목록 */
+.lesson {
+  display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 12px;
+  width: 100%; text-align: left; padding: 13px; border-radius: 16px;
+  background: var(--panel); border: 1px solid var(--line);
+}
+.lesson.now { border-color: var(--red); box-shadow: 0 0 0 1px var(--red) inset; }
+.lesson .ic {
+  width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
+  font-size: 22px; font-weight: 900; background: #2a1a1c; color: var(--red);
+}
+.lesson.done .ic { background: #1c2a22; color: var(--ok); }
+.lesson .st { font-size: 12px; color: var(--muted); }
+.stars { color: var(--gold); font-size: 12px; letter-spacing: 1px; }
+
+/* 단어 카드 */
+.word { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.word .acts { display: flex; gap: 6px; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--panel2); border: 1px solid var(--line); font-size: 16px;
+}
+.icon-btn.on { color: var(--gold); border-color: #6b5326; }
+
+.dialog .line { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dialog .line:last-child { border-bottom: 0; }
+.who { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--panel2); }
+.who.a { background: #3a1d20; color: #ffb3b5; }
+
+/* 퀴즈 */
+.qhead { display: flex; align-items: center; gap: 12px; }
+.qhead .progress { flex: 1; }
+.option {
+  width: 100%; text-align: left; padding: 15px; border-radius: 14px; font-size: 16px;
+  background: var(--panel); border: 1px solid var(--line);
+}
+.option.right { background: #16301f; border-color: var(--ok); opacity: 1; }
+.option.wrong { background: #3a1719; border-color: var(--red); opacity: 1; }
+.focus { text-align: center; padding: 22px 16px; }
+.focus .hz { font-size: 40px; }
+.big-play {
+  width: 84px; height: 84px; border-radius: 50%; font-size: 32px;
+  background: var(--red); color: #fff; box-shadow: 0 8px 24px #ff5a5f44;
+}
+.feedback { margin-top: 12px; padding: 14px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--line); }
+.feedback.good { border-color: #2f6b49; }
+.feedback.bad { border-color: #6b2f33; }
+.good { color: var(--ok); } .bad { color: var(--red); }
+
+/* 문장 만들기 */
+.slot {
+  min-height: 62px; padding: 10px; border-radius: 14px; border: 1.5px dashed #3a3e48;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+.tilebtn {
+  padding: 9px 14px; border-radius: 12px; font-size: 20px; font-weight: 700;
+  background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 3px;
+}
+.tilebtn.used { visibility: hidden; }
+
+/* 플래시카드 */
+.flash {
+  min-height: 260px; display: grid; place-items: center; text-align: center;
+  border-radius: 22px; padding: 24px; cursor: pointer; user-select: none;
+  background: var(--panel); border: 1px solid var(--line);
+}
+.flash .hz { font-size: 52px; }
+
+/* 회화 */
+.msgs { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; min-height: 120px; }
+.msg { max-width: 88%; padding: 12px 14px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); align-self: flex-start; border-bottom-left-radius: 6px; }
+.msg.me { align-self: flex-end; background: var(--red); border-color: var(--red); color: #fff; border-radius: 18px; border-bottom-right-radius: 6px; }
+.msg.tip { background: #261c12; border-color: #5c4420; }
+.msg.ok { background: #13261b; border-color: #2f6b49; }
+.msg .hz { font-size: 21px; }
+.msg .ko { color: var(--muted); font-size: 13px; }
+.msg .acts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.mini { padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; min-height: 0; background: #ffffff10; border: 1px solid #ffffff1a; }
+.mini.red { background: var(--red); border-color: var(--red); color: #fff; }
+.typing span { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite; }
+.typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes blink { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.composer {
+  position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 5;
+  background: var(--bg); padding: 10px 0;
+}
+.composer form { display: flex; gap: 8px; }
+.composer input {
+  flex: 1; min-width: 0; padding: 13px; border-radius: 14px; font-size: 16px;
+  background: var(--panel); border: 1px solid var(--line); outline: none;
+}
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+.chips .chip { flex: none; }
+
+/* 기록 */
+.stat { padding: 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+.stat b { display: block; font-size: 24px; letter-spacing: -.5px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 110px; }
+.week .bar { border-radius: 8px 8px 3px 3px; background: #3a1d20; min-height: 4px; }
+.week .bar.today { background: var(--red); }
+.week-l { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 40;
+  background: #fff; color: #1a1a1a; padding: 10px 16px; border-radius: 12px; font-size: 14px;
+  box-shadow: 0 6px 24px #0007; max-width: 90%;
+}
+.toast[hidden] { display: none; }
+.empty { text-align: center; color: var(--muted); padding: 26px 10px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-
-<!-- ===== 홈 화면 ===== -->
-<section id="home" class="screen active">
-  <div class="logo">你好 <span>AI</span></div>
-  <p class="tagline">AI와 함께 시작하는 나의 첫 중국어</p>
-
-  <div class="card">
-    <div class="label">📅 오늘의 중국어</div>
-    <div class="hanzi" id="todayHanzi"></div>
-    <div class="pinyin" id="todayPinyin"></div>
-    <div class="meaning" id="todayMeaning"></div>
-    <div class="row">
-      <button class="primary" onclick="speak(today.hanzi)">🔊 발음 듣기</button>
-      <button onclick="nextPhrase()">다른 표현 ➜</button>
+<div class="shell">
+  <header class="top">
+    <div>
+      <div class="brand zh">你好 <span>AI</span></div>
+      <div class="tiny">AI와 함께 시작하는 나의 첫 중국어</div>
     </div>
-  </div>
-
-  <button class="primary big-btn" onclick="showScreen('chat')">💬 AI 선생님과 대화하기</button>
-</section>
-
-<!-- ===== 회화 화면 ===== -->
-<section id="chat" class="screen">
-  <div class="chat-header">
-    <button class="back" onclick="showScreen('home')">←</button>
-    <h2>AI 선생님 <small>지금은 연습용 응답이에요</small></h2>
-  </div>
-  <p class="hint">한국어로 편하게 입력해 보세요. 중국어로 바꿔서 알려 드려요!</p>
-  <div id="messages"></div>
-</section>
-
-<div class="input-bar" id="inputBar" style="display:none">
-  <div class="chips">
-    <button onclick="quickSend('안녕하세요')">안녕하세요</button>
-    <button onclick="quickSend('고마워요')">고마워요</button>
-    <button onclick="quickSend('이름이 뭐예요?')">이름이 뭐예요?</button>
-    <button onclick="quickSend('배고파요')">배고파요</button>
-    <button onclick="quickSend('얼마예요?')">얼마예요?</button>
-    <button onclick="quickSend('잘 가요')">잘 가요</button>
-  </div>
-  <input id="userInput" type="text" placeholder="한국어 또는 중국어로 입력하세요" autocomplete="off">
-  <button class="primary" onclick="sendMessage()">전송</button>
+    <div class="pill" id="xpPill">✦ 0 XP</div>
+  </header>
+  <main id="view"></main>
 </div>
 
+<nav class="tabs" aria-label="메인 메뉴">
+  <button data-tab="home" onclick="go('home')"><span class="ico">⌂</span>홈</button>
+  <button data-tab="learn" onclick="go('learn')"><span class="ico">▤</span>수업</button>
+  <button data-tab="chat" onclick="go('chat')"><span class="ico zh">话</span>회화</button>
+  <button data-tab="words" onclick="go('words')"><span class="ico zh">字</span>단어장</button>
+  <button data-tab="record" onclick="go('record')"><span class="ico">▥</span>기록</button>
+</nav>
+<div class="toast" id="toast" role="status" hidden></div>
+
 <script>
-  // ----- 오늘의 표현 목록 -----
-  const phrases = [
-    { hanzi: "你好", pinyin: "nǐ hǎo", meaning: "안녕하세요" },
-    { hanzi: "谢谢", pinyin: "xiè xie", meaning: "감사합니다" },
-    { hanzi: "再见", pinyin: "zài jiàn", meaning: "안녕히 가세요" },
-    { hanzi: "我是韩国人", pinyin: "wǒ shì hán guó rén", meaning: "저는 한국인이에요" },
-    { hanzi: "很高兴认识你", pinyin: "hěn gāo xìng rèn shi nǐ", meaning: "만나서 반가워요" },
-    { hanzi: "多少钱？", pinyin: "duō shao qián?", meaning: "얼마예요?" },
-    { hanzi: "我爱学中文", pinyin: "wǒ ài xué zhōng wén", meaning: "저는 중국어 공부를 좋아해요" }
-  ];
-
-  // 날짜에 따라 오늘의 표현을 고릅니다
-  let index = new Date().getDate() % phrases.length;
-  let today = phrases[index];
-
-  function showPhrase() {
-    today = phrases[index];
-    document.getElementById("todayHanzi").textContent = today.hanzi;
-    document.getElementById("todayPinyin").textContent = today.pinyin;
-    document.getElementById("todayMeaning").textContent = today.meaning;
+/* =========================================================
+   2. 학습 내용
+   수업을 늘리고 싶으면 lessons 배열에 같은 모양으로 하나 더 추가하면 돼요.
+   words: [한자, 병음, 뜻]
+   dialog: [말하는 사람, 한자, 병음, 뜻]
+   build: 문장 만들기 문제 (ko: 한국어 문장, answer: 정답 순서, extra: 헷갈리게 섞을 조각)
+   ========================================================= */
+const lessons = [
+  {
+    mark: "你", title: "인사하기", desc: "첫 만남과 기본 예절",
+    grammar: [
+      "你好는 가장 기본 인사예요. 3성이 두 번 이어지면 앞 글자는 2성처럼 올려서 ‘ní hǎo’로 발음해요.",
+      "不(bù)는 4성 앞에서 2성 ‘bú’로 바뀌어요. 그래서 不客气는 ‘bú kèqi’예요."
+    ],
+    words: [
+      ["你好", "nǐ hǎo", "안녕하세요"],
+      ["谢谢", "xièxie", "감사합니다"],
+      ["不客气", "bú kèqi", "천만에요"],
+      ["对不起", "duìbuqǐ", "미안합니다"],
+      ["没关系", "méi guānxi", "괜찮아요"],
+      ["再见", "zàijiàn", "안녕히 가세요"]
+    ],
+    dialog: [
+      ["A", "你好！", "nǐ hǎo!", "안녕하세요!"],
+      ["B", "你好！", "nǐ hǎo!", "안녕하세요!"],
+      ["A", "谢谢！", "xièxie!", "고마워요!"],
+      ["B", "不客气！再见！", "bú kèqi! zàijiàn!", "천만에요! 잘 가요!"]
+    ],
+    build: null
+  },
+  {
+    mark: "我", title: "자기소개", desc: "이름과 국적 말하기",
+    grammar: [
+      "我叫 + 이름: ‘제 이름은 ~예요’.  我是 + 명사: ‘저는 ~예요’.",
+      "什么(무엇) 같은 의문사가 있으면 문장 끝에 吗를 붙이지 않아요. 你叫什么名字？"
+    ],
+    words: [
+      ["我", "wǒ", "나, 저"],
+      ["叫", "jiào", "(이름을) ~라고 하다"],
+      ["是", "shì", "~이다"],
+      ["韩国人", "Hánguó rén", "한국인"],
+      ["名字", "míngzi", "이름"],
+      ["很高兴认识你", "hěn gāoxìng rènshi nǐ", "만나서 반가워요"]
+    ],
+    dialog: [
+      ["A", "你叫什么名字？", "nǐ jiào shénme míngzi?", "이름이 뭐예요?"],
+      ["B", "我叫小明。", "wǒ jiào Xiǎomíng.", "저는 샤오밍이에요."],
+      ["A", "你是韩国人吗？", "nǐ shì Hánguó rén ma?", "한국 사람이에요?"],
+      ["B", "是，我是韩国人。", "shì, wǒ shì Hánguó rén.", "네, 저는 한국인이에요."]
+    ],
+    build: { ko: "저는 한국인이에요.", answer: ["我", "是", "韩国人"], extra: ["叫"] }
+  },
+  {
+    mark: "钱", title: "숫자와 가격", desc: "숫자 읽고 가격 묻기",
+    grammar: [
+      "十二는 12, 二十는 20이에요. 숫자를 조합하는 방식이 한국어 한자어 숫자와 같아요.",
+      "가게에서는 元(위안) 대신 块(kuài)라고 많이 말해요. 这个多少钱？ = 이거 얼마예요?"
+    ],
+    words: [
+      ["一", "yī", "1, 하나"],
+      ["二", "èr", "2, 둘"],
+      ["十", "shí", "10, 열"],
+      ["块", "kuài", "위안 (돈 단위, 구어)"],
+      ["这个", "zhège", "이것"],
+      ["多少钱", "duōshao qián", "얼마예요"]
+    ],
+    dialog: [
+      ["A", "这个多少钱？", "zhège duōshao qián?", "이거 얼마예요?"],
+      ["B", "二十块。", "èrshí kuài.", "20위안이에요."],
+      ["A", "好，谢谢！", "hǎo, xièxie!", "좋아요, 고마워요!"]
+    ],
+    build: { ko: "이거 얼마예요?", answer: ["这个", "多少钱"], extra: ["块"] }
+  },
+  {
+    mark: "好", title: "일상 표현", desc: "기분과 생각 말하기",
+    grammar: [
+      "형용사 앞에는 습관처럼 很을 붙여요. 我很好에서 很은 꼭 ‘매우’라는 뜻은 아니에요.",
+      "不는 ‘아니다’, 了는 ‘상태가 바뀌었다’는 느낌이에요. 我饿了 = (이제) 배고파요."
+    ],
+    words: [
+      ["我很好", "wǒ hěn hǎo", "저는 잘 지내요"],
+      ["我饿了", "wǒ è le", "배고파요"],
+      ["我不懂", "wǒ bù dǒng", "이해가 안 돼요"],
+      ["喜欢", "xǐhuan", "좋아하다"],
+      ["中文", "Zhōngwén", "중국어"],
+      ["加油", "jiāyóu", "힘내요, 파이팅"]
+    ],
+    dialog: [
+      ["A", "你好吗？", "nǐ hǎo ma?", "잘 지내요?"],
+      ["B", "我很好，你呢？", "wǒ hěn hǎo, nǐ ne?", "잘 지내요, 당신은요?"],
+      ["A", "我饿了！", "wǒ è le!", "저 배고파요!"]
+    ],
+    build: { ko: "저는 중국어를 좋아해요.", answer: ["我", "喜欢", "中文"], extra: ["不"] }
+  },
+  {
+    mark: "茶", title: "음식 주문", desc: "카페와 식당에서 주문하기",
+    grammar: [
+      "我要 + 수량 + 음식 = ‘~ 주세요’. 我要一杯咖啡。",
+      "一(yī)는 4성이 아닌 글자 앞에서 4성 ‘yì’로 바뀌어요. 一杯 = yì bēi"
+    ],
+    words: [
+      ["我要", "wǒ yào", "~ 주세요, 원해요"],
+      ["一杯", "yì bēi", "한 잔"],
+      ["咖啡", "kāfēi", "커피"],
+      ["茶", "chá", "차"],
+      ["好吃", "hǎochī", "맛있어요"],
+      ["买单", "mǎidān", "계산할게요"]
+    ],
+    dialog: [
+      ["A", "你要什么？", "nǐ yào shénme?", "뭐 드릴까요?"],
+      ["B", "我要一杯咖啡。", "wǒ yào yì bēi kāfēi.", "커피 한 잔 주세요."],
+      ["A", "好的。", "hǎo de.", "네."]
+    ],
+    build: { ko: "커피 한 잔 주세요.", answer: ["我要", "一杯", "咖啡"], extra: ["茶"] }
+  },
+  {
+    mark: "路", title: "여행 중국어", desc: "길 묻기와 도움 요청",
+    grammar: [
+      "请问으로 시작하면 정중한 질문이 돼요. ‘실례합니다만…’ 같은 느낌이에요.",
+      "장소 + 在哪里？ = ~은 어디에 있어요? 洗手间在哪里？"
+    ],
+    words: [
+      ["请问", "qǐngwèn", "실례합니다 (질문할 때)"],
+      ["在哪里", "zài nǎlǐ", "어디에 있어요"],
+      ["洗手间", "xǐshǒujiān", "화장실"],
+      ["地铁站", "dìtiězhàn", "지하철역"],
+      ["可以", "kěyǐ", "~해도 돼요, 가능해요"],
+      ["帮我", "bāng wǒ", "저를 도와주다"]
+    ],
+    dialog: [
+      ["A", "请问，地铁站在哪里？", "qǐngwèn, dìtiězhàn zài nǎlǐ?", "실례합니다, 지하철역이 어디예요?"],
+      ["B", "在那儿。", "zài nàr.", "저기 있어요."],
+      ["A", "谢谢！", "xièxie!", "고맙습니다!"]
+    ],
+    build: { ko: "실례합니다, 화장실이 어디예요?", answer: ["请问", "洗手间", "在哪里"], extra: ["地铁站"] }
   }
-  function nextPhrase() {
-    index = (index + 1) % phrases.length;
-    showPhrase();
-  }
+];
 
-  // ----- 발음 듣기 (브라우저 내장 음성) -----
-  function speak(text) {
-    if (!("speechSynthesis" in window)) {
-      alert("이 브라우저는 발음 듣기를 지원하지 않아요.");
-      return;
+// 성조 듣기 퀴즈에 쓰는 글자들
+const toneWords = [
+  ["妈","mā","엄마"],["麻","má","삼"],["马","mǎ","말"],["骂","mà","꾸짖다"],
+  ["八","bā","8"],["拔","bá","뽑다"],["把","bǎ","잡다"],["爸","bà","아빠"],
+  ["汤","tāng","국"],["糖","táng","사탕"],["躺","tǎng","눕다"],["烫","tàng","뜨겁다"],
+  ["书","shū","책"],["熟","shú","익다"],["鼠","shǔ","쥐"],["树","shù","나무"],
+  ["衣","yī","옷"],["姨","yí","이모"],["椅","yǐ","의자"],["意","yì","뜻"]
+];
+
+// 회화 미션: accept(정답 조건), ko(한국어로 입력했을 때 알아들을 말), say(알려 줄 중국어)
+const missions = [
+  { title: "첫 인사", teacher: ["你好！", "nǐ hǎo!", "안녕하세요!"], goal: "선생님께 인사해 보세요.",
+    accept: /^(你好|您好|老师好)/, ko: ["안녕"], say: ["你好！", "nǐ hǎo!"],
+    reply: ["你好！很高兴认识你！", "nǐ hǎo! hěn gāoxìng rènshi nǐ!", "안녕하세요! 만나서 반가워요!"] },
+  { title: "내 이름 말하기", teacher: ["你叫什么名字？", "nǐ jiào shénme míngzi?", "이름이 뭐예요?"], goal: "내 이름을 말해 보세요.",
+    accept: /^我叫.+/, ko: ["이름", "제 이름", "저는"], say: ["我叫小明。", "wǒ jiào Xiǎomíng."], sayNote: "小明 자리에 내 이름을 넣어 보세요.",
+    reply: ["你的名字很好听！", "nǐ de míngzi hěn hǎotīng!", "이름이 참 예쁘네요!"] },
+  { title: "가격 묻기", teacher: ["欢迎光临！", "huānyíng guānglín!", "어서 오세요!"], goal: "물건 가격을 물어보세요.",
+    accept: /多少钱/, ko: ["얼마", "가격"], say: ["这个多少钱？", "zhège duōshao qián?"],
+    reply: ["这个二十块。", "zhège èrshí kuài.", "이건 20위안이에요."] },
+  { title: "커피 주문", teacher: ["你要什么？", "nǐ yào shénme?", "뭐 드릴까요?"], goal: "커피 한 잔을 주문해 보세요.",
+    accept: /^我要.+/, ko: ["커피", "주세요", "주문"], say: ["我要一杯咖啡。", "wǒ yào yì bēi kāfēi."],
+    reply: ["好的，请稍等。", "hǎo de, qǐng shāo děng.", "네, 잠시만 기다려 주세요."] },
+  { title: "길 묻기", teacher: ["你好，需要帮忙吗？", "nǐ hǎo, xūyào bāngmáng ma?", "안녕하세요, 도움이 필요하세요?"], goal: "화장실이 어디인지 물어보세요.",
+    accept: /在哪/, ko: ["화장실", "어디"], say: ["请问，洗手间在哪里？", "qǐngwèn, xǐshǒujiān zài nǎlǐ?"],
+    reply: ["在那儿，一直走。", "zài nàr, yìzhí zǒu.", "저기예요, 쭉 가세요."] }
+];
+
+// 자유 회화: 위에서부터 먼저 찾아요
+const freeRules = [
+  { keys: ["잘가", "잘 가", "안녕히", "또 봐", "再见"], say: ["再见！", "zàijiàn!"], reply: ["再见！明天见！", "zàijiàn! míngtiān jiàn!", "잘 가요! 내일 봐요!"] },
+  { keys: ["안녕", "하이", "你好", "您好"], say: ["你好！", "nǐ hǎo!"], reply: ["你好！你今天好吗？", "nǐ hǎo! nǐ jīntiān hǎo ma?", "안녕하세요! 오늘 잘 지내요?"] },
+  { keys: ["잘 지내", "잘지내", "좋아", "괜찮", "很好"], say: ["我很好。", "wǒ hěn hǎo."], reply: ["太好了！", "tài hǎo le!", "정말 잘됐네요!"] },
+  { keys: ["고마", "감사", "땡큐", "谢谢"], say: ["谢谢！", "xièxie!"], reply: ["不客气！", "bú kèqi!", "천만에요!"] },
+  { keys: ["미안", "죄송", "对不起"], say: ["对不起。", "duìbuqǐ."], reply: ["没关系！", "méi guānxi!", "괜찮아요!"] },
+  { keys: ["이름", "名字"], say: ["你叫什么名字？", "nǐ jiào shénme míngzi?"], reply: ["我叫你好老师。你呢？", "wǒ jiào Nǐhǎo lǎoshī. nǐ ne?", "저는 니하오 선생님이에요. 당신은요?"] },
+  { keys: ["한국", "韩国"], say: ["我是韩国人。", "wǒ shì Hánguó rén."], reply: ["欢迎你！", "huānyíng nǐ!", "환영해요!"] },
+  { keys: ["배고파", "배고프", "饿"], say: ["我饿了。", "wǒ è le."], reply: ["我们去吃饭吧！", "wǒmen qù chīfàn ba!", "우리 밥 먹으러 가요!"] },
+  { keys: ["얼마", "多少钱"], say: ["多少钱？", "duōshao qián?"], reply: ["这个二十块。", "zhège èrshí kuài.", "이건 20위안이에요."] },
+  { keys: ["모르겠", "몰라", "이해", "不懂"], say: ["我不懂。", "wǒ bù dǒng."], reply: ["没问题，我慢慢说。", "méi wèntí, wǒ mànman shuō.", "괜찮아요, 천천히 말할게요."] },
+  { keys: ["중국어", "공부", "中文"], say: ["我在学中文。", "wǒ zài xué Zhōngwén."], reply: ["你真棒！加油！", "nǐ zhēn bàng! jiāyóu!", "정말 대단해요! 파이팅!"] }
+];
+
+// 단어에 고유 번호를 붙여 한 목록으로 모아요 (예: "2-3" = 3번째 수업의 4번째 단어)
+const allWords = lessons.flatMap((l, li) => l.words.map((w, wi) => ({ id: li + "-" + wi, h: w[0], p: w[1], k: w[2], lesson: li })));
+const wordById = Object.fromEntries(allWords.map(w => [w.id, w]));
+
+/* =========================================================
+   3. 학습 기록 저장 (이 기기의 브라우저에만 저장돼요)
+   ========================================================= */
+const STORE = "nihao-ai-3";
+const fresh = () => ({ xp: 0, daily: {}, completed: [], stars: {}, saved: [], wrong: {}, known: {}, answered: 0, correct: 0, toneBest: 0, rate: 0.8, events: [] });
+let S = fresh();
+try { const old = JSON.parse(localStorage.getItem(STORE) || "null"); if (old) S = { ...fresh(), ...old }; } catch (e) {}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} $("xpPill").textContent = "✦ " + S.xp + " XP"; }
+
+const DAILY_GOAL = 50;
+const today = () => dayKey(new Date());
+function dayKey(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function addXP(n) { S.xp += n; S.daily[today()] = (S.daily[today()] || 0) + n; save(); }
+function streak() {
+  const d = new Date(); let n = 0;
+  if (!S.daily[dayKey(d)]) d.setDate(d.getDate() - 1);
+  while (S.daily[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const level = () => Math.floor(S.xp / 100) + 1;
+const levelName = l => l < 2 ? "중국어 새싹 🌱" : l < 4 ? "중국어 학습자 📘" : l < 7 ? "꾸준한 학습자 🔥" : "중국어 고수 🐉";
+
+/* =========================================================
+   4. 공통 도구
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let toastTimer;
+function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.hidden = true, 2400); }
+
+// 발음 듣기: 휴대폰·컴퓨터에 들어 있는 중국어 음성을 사용해요
+function speak(text) {
+  if (!("speechSynthesis" in window)) { toast("이 브라우저는 발음 듣기를 지원하지 않아요."); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "zh-CN"; u.rate = S.rate;
+  const v = speechSynthesis.getVoices().find(v => /^zh[-_](CN|Hans)/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^zh/i.test(v.lang));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+
+// 병음을 음절마다 나눠서 성조 색깔을 입혀요
+const V = "aeiouüāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ";
+const MARKS = { 1: "āēīōūǖ", 2: "áéíóúǘ", 3: "ǎěǐǒǔǚ", 4: "àèìòùǜ" };
+const SYL = new RegExp("(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?[" + V + "]+(ng(?![" + V + "])|n(?![" + V + "])|r(?![" + V + "]))?", "gi");
+function toneOf(s) { s = s.toLowerCase(); for (const t of [1, 2, 3, 4]) if ([...s].some(c => MARKS[t].includes(c))) return t; return 0; }
+function py(p) {
+  p = String(p); let out = "", last = 0;
+  p.replace(SYL, (m, a, b, i) => { out += esc(p.slice(last, i)) + '<span class="t' + toneOf(m) + '">' + esc(m) + "</span>"; last = i + m.length; });
+  return '<span class="py">' + out + esc(p.slice(last)) + "</span>";
+}
+
+/* =========================================================
+   5. 화면 전환
+   ========================================================= */
+let screen = "home", lessonIdx = 0, quiz = null, wordTab = "all", cards = null;
+const tabOf = { lesson: "learn", quiz: "learn", tones: "learn", review: "record", cards: "words" };
+
+function go(name) {
+  if (screen === "quiz" && name !== "quiz" && quiz && !quiz.done && !confirm("퀴즈를 그만둘까요? 지금까지 푼 문제는 기록돼요.")) return;
+  screen = name;
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === (tabOf[name] || name)));
+  ({ home: homeView, learn: learnView, lesson: lessonView, quiz: quizView, tones: tonesView,
+     words: wordsView, cards: cardsView, chat: chatView, record: recordView, review: reviewView })[name]();
+  save();
+  window.scrollTo(0, 0);
+}
+const render = html => { $("view").innerHTML = html; };
+
+/* ---------- 홈 ---------- */
+function nextLesson() { const i = lessons.findIndex((_, i) => !S.completed.includes(i)); return i < 0 ? -1 : i; }
+function ring(value, max, size = 64) {
+  const r = 26, c = 2 * Math.PI * r, pct = Math.min(1, value / max);
+  return '<svg class="ring" viewBox="0 0 64 64" style="width:' + size + 'px;height:' + size + 'px"><circle class="bg" cx="32" cy="32" r="' + r + '"/><circle class="fg" cx="32" cy="32" r="' + r + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - pct) + '" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" fill="#f3f1ee" font-size="14" font-weight="800">' + Math.round(pct * 100) + '%</text></svg>';
+}
+function greeting() { const h = new Date().getHours(); return h < 11 ? "早上好！" : h < 18 ? "你好！" : "晚上好！"; }
+function homeView() {
+  const n = nextLesson(), todayXP = S.daily[today()] || 0;
+  const pick = allWords[(new Date().getDate() * 7) % allWords.length];
+  const L = n < 0 ? null : lessons[n];
+  render(
+    '<p class="eyebrow">오늘의 학습</p><h1 class="zh">' + greeting() + '</h1><p class="muted">하루 10분, 중국어가 조금씩 자연스러워져요.</p>' +
+    '<div class="card mt goal">' + ring(todayXP, DAILY_GOAL) +
+      '<div style="flex:1"><b>오늘의 목표 ' + DAILY_GOAL + ' XP</b><div class="tiny">' + (todayXP >= DAILY_GOAL ? "🎉 오늘 목표 달성!" : "목표까지 " + (DAILY_GOAL - todayXP) + " XP 남았어요") + '</div>' +
+      '<div class="tiny mt">🔥 연속 학습 ' + streak() + '일 · Lv.' + level() + '</div></div></div>' +
+    (L
+      ? '<div class="hero mt" data-mark="' + L.mark + '"><p class="eyebrow">LESSON ' + (n + 1) + ' / ' + lessons.length + '</p><h2 style="font-size:24px;margin:6px 0 2px">' + L.title + '</h2><p>' + L.desc + ' · 단어 ' + L.words.length + '개 · 퀴즈 8문제</p><button class="btn white full mt" onclick="openLesson(' + n + ')">수업 시작하기 →</button></div>'
+      : '<div class="hero mt" data-mark="赞"><p class="eyebrow">ALL CLEAR</p><h2 style="font-size:24px;margin:6px 0 2px">모든 수업 완료!</h2><p>별 3개에 도전하거나 오답 노트로 복습해 보세요.</p><button class="btn white full mt" onclick="go(\'learn\')">수업 다시 보기 →</button></div>') +
+    '<div class="card mt2"><div class="between"><span class="eyebrow">오늘의 단어</span><button class="icon-btn" onclick="sayWord(\'' + pick.id + '\')" aria-label="발음 듣기">🔊</button></div>' +
+      '<div class="hz zh mt">' + esc(pick.h) + '</div>' + py(pick.p) + '<div>' + esc(pick.k) + '</div></div>' +
+    '<div class="grid2 mt2">' +
+      tile("话", "회화 미션", missions.length + "개 상황 대화", "chat") +
+      tile("ā", "성조 훈련", "듣고 맞히기", "tones") +
+      tile("字", "플래시카드", S.saved.length ? "저장 단어 " + S.saved.length + "개" : "전체 단어 복습", "cards") +
+      tile("↻", "오답 노트", Object.keys(S.wrong).length + "문제 대기", "review") +
+    '</div>'
+  );
+}
+function tile(sym, t, d, to) { return '<button class="tile" onclick="' + (to === "cards" ? "startCards()" : "go('" + to + "')") + '"><span class="sym zh">' + sym + '</span><b>' + t + '</b><small>' + d + '</small></button>'; }
+function sayWord(id) { const w = wordById[id]; if (w) speak(w.h); }
+
+/* ---------- 수업 목록 ---------- */
+const unlocked = i => i === 0 || S.completed.includes(i - 1) || S.completed.includes(i);
+const starText = n => "★".repeat(n) + "☆".repeat(3 - n);
+function learnView() {
+  const n = nextLesson();
+  render(
+    '<h1>수업</h1><p class="muted">퀴즈 8문제 중 6문제 이상 맞히면 다음 수업이 열려요.</p>' +
+    '<div class="progress mt"><div style="width:' + (S.completed.length / lessons.length * 100) + '%"></div></div>' +
+    '<p class="tiny mt">' + S.completed.length + ' / ' + lessons.length + ' 수업 완료</p>' +
+    '<div class="stack mt2">' + lessons.map((l, i) => {
+      const done = S.completed.includes(i), open = unlocked(i);
+      return '<button class="lesson ' + (done ? "done " : "") + (i === n ? "now" : "") + '" onclick="openLesson(' + i + ')" ' + (open ? "" : "disabled") + '>' +
+        '<span class="ic zh">' + (done ? "✓" : l.mark) + '</span><span><b>' + (i + 1) + '. ' + l.title + '</b><br><span class="tiny">' + l.desc + '</span></span>' +
+        '<span class="st">' + (done ? '<span class="stars">' + starText(S.stars[i] || 0) + '</span>' : open ? "시작 →" : "🔒") + '</span></button>';
+    }).join("") + '</div>' +
+    '<div class="mt2">' + tile("ā", "성조 특별 훈련", "소리만 듣고 1~4성 맞히기 · 최고 " + S.toneBest + "/8", "tones") + '</div>'
+  );
+}
+function openLesson(i) { if (!unlocked(i)) return; lessonIdx = i; go("lesson"); }
+
+/* ---------- 수업 내용 ---------- */
+function wordRow(w) {
+  const on = S.saved.includes(w.id);
+  return '<div class="card word"><div><div class="hz zh">' + esc(w.h) + '</div>' + py(w.p) + '<div class="muted">' + esc(w.k) + '</div></div>' +
+    '<div class="acts"><button class="icon-btn" onclick="sayWord(\'' + w.id + '\')" aria-label="발음 듣기">🔊</button>' +
+    '<button class="icon-btn ' + (on ? "on" : "") + '" onclick="toggleSave(\'' + w.id + '\')" aria-label="단어 저장">' + (on ? "★" : "☆") + '</button></div></div>';
+}
+function toggleSave(id) {
+  if (S.saved.includes(id)) { S.saved = S.saved.filter(x => x !== id); toast("단어장에서 뺐어요."); }
+  else { S.saved.push(id); toast("★ 단어장에 저장했어요."); }
+  save(); const y = window.scrollY; go(screen); window.scrollTo(0, y);
+}
+function lessonView() {
+  const l = lessons[lessonIdx];
+  render(
+    '<button class="link" onclick="go(\'learn\')">← 수업 목록</button>' +
+    '<div class="hero mt" data-mark="' + l.mark + '"><p class="eyebrow">LESSON ' + (lessonIdx + 1) + '</p><h1 style="margin:4px 0">' + l.title + '</h1><p>' + l.desc + '</p></div>' +
+    '<h2 class="mt2">① 핵심 단어</h2><p class="tiny">🔊로 듣고 ☆로 단어장에 저장해요.</p><div class="stack mt">' +
+      allWords.filter(w => w.lesson === lessonIdx).map(wordRow).join("") + '</div>' +
+    '<h2 class="mt2">② 문법 포인트</h2><div class="card mt stack">' + l.grammar.map(g => '<p>💡 ' + esc(g) + '</p>').join("") + '</div>' +
+    '<h2 class="mt2">③ 실전 대화</h2><div class="card mt dialog">' + l.dialog.map((d, i) =>
+      '<div class="line"><span class="who ' + (d[0] === "A" ? "a" : "") + '">' + d[0] + '</span><div><div class="between"><span class="zh" style="font-size:19px;font-weight:700">' + esc(d[1]) + '</span>' +
+      '<button class="icon-btn" onclick="sayDialog(' + i + ')" aria-label="듣기">🔊</button></div>' + py(d[2]) + '<div class="tiny">' + esc(d[3]) + '</div></div></div>').join("") +
+    '<button class="btn ghost full mt" onclick="playDialog()">▶ 대화 전체 듣기</button></div>' +
+    '<button class="btn red full mt2" onclick="startLessonQuiz(' + lessonIdx + ')">④ 퀴즈 풀기 · 8문제 →</button>'
+  );
+}
+function sayDialog(i) { speak(lessons[lessonIdx].dialog[i][1]); }
+function playDialog() {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  lessons[lessonIdx].dialog.forEach(d => { const u = new SpeechSynthesisUtterance(d[1]); u.lang = "zh-CN"; u.rate = S.rate; speechSynthesis.speak(u); });
+}
+
+/* =========================================================
+   6. 퀴즈 (뜻 고르기, 한자 고르기, 듣고 고르기, 문장 만들기)
+   ========================================================= */
+function choiceQ(id, prompt, correct, pool, extra) {
+  return { id, type: "choice", prompt, correct, options: shuffle([correct, ...shuffle(pool.filter(x => x !== correct)).slice(0, 3)]), ...extra };
+}
+function makeLessonQuiz(li) {
+  const ws = allWords.filter(w => w.lesson === li), meanings = ws.map(w => w.k), hanzis = ws.map(w => w.h);
+  const order = shuffle(ws), qs = [];
+  order.slice(0, 3).forEach(w => qs.push(choiceQ("m" + w.id, "이 표현의 뜻은?", w.k, meanings, { show: w, explain: w })));
+  order.slice(3, 5).forEach(w => qs.push(choiceQ("r" + w.id, "‘" + w.k + "’를 중국어로?", w.h, hanzis, { zhOptions: true, explain: w })));
+  const listenN = lessons[li].build ? 2 : 3;
+  shuffle(ws).slice(0, listenN).forEach(w => qs.push(choiceQ("a" + w.id, "듣고 뜻을 고르세요.", w.k, meanings, { audio: w.h, explain: w })));
+  const b = lessons[li].build;
+  if (b) qs.push({ id: "b" + li, type: "build", prompt: "문장을 만들어 보세요.", ko: b.ko, answer: b.answer, tiles: shuffle([...b.answer, ...b.extra]) });
+  return qs;
+}
+function makeToneQuiz() {
+  const names = ["1성 →", "2성 ↗", "3성 ↘↗", "4성 ↘"];
+  return shuffle(toneWords).slice(0, 8).map(w => ({
+    id: "t" + w[0], type: "choice", prompt: "소리를 듣고 성조를 고르세요.", audio: w[0], fixed: true,
+    options: names, correct: names[toneOf(w[1]) - 1], explain: { h: w[0], p: w[1], k: w[2] }
+  }));
+}
+function startQuiz(kind, qs, li) {
+  quiz = { kind, li, qs, i: 0, score: 0, pick: null, built: [], done: false, earned: 0 };
+  go("quiz"); autoPlay();
+}
+function startLessonQuiz(li) { startQuiz("lesson", makeLessonQuiz(li), li); }
+function startToneQuiz() { startQuiz("tone", makeToneQuiz()); }
+function startReview() { const qs = Object.values(S.wrong).map(x => x.q); if (qs.length) startQuiz("review", shuffle(qs)); }
+function autoPlay() { const q = quiz && !quiz.done && quiz.qs[quiz.i]; if (q && q.audio && quiz.pick === null) setTimeout(() => speak(q.audio), 300); }
+function playQ() { const q = quiz.qs[quiz.i]; speak(q.audio || (q.explain && q.explain.h) || ""); }
+
+function quizView() {
+  if (!quiz) return go("learn");
+  if (quiz.done) return resultView();
+  const q = quiz.qs[quiz.i], answered = quiz.pick !== null;
+  const title = quiz.kind === "tone" ? "성조 훈련" : quiz.kind === "review" ? "오답 복습" : "LESSON " + (quiz.li + 1) + " 퀴즈";
+  let body = "";
+  if (q.type === "choice") {
+    if (q.show) body += '<div class="card focus mt"><div class="hz zh">' + esc(q.show.h) + '</div>' + py(q.show.p) + '<div class="mt"><button class="icon-btn" style="margin:auto" onclick="playQ()">🔊</button></div></div>';
+    if (q.audio) body += '<div class="card focus mt"><button class="big-play" onclick="playQ()" aria-label="다시 듣기">🔊</button><div class="tiny mt">' +
+      (answered ? '<span class="zh" style="font-size:26px;font-weight:800;color:var(--text)">' + esc(q.explain.h) + '</span> ' + py(q.explain.p) : "눌러서 다시 들을 수 있어요") + '</div></div>';
+    body += '<div class="stack mt2">' + q.options.map((o, i) => {
+      const cls = answered ? (o === q.correct ? "right" : o === quiz.pick ? "wrong" : "") : "";
+      return '<button class="option ' + cls + (q.zhOptions ? " zh" : "") + '" style="' + (q.zhOptions ? "font-size:22px;font-weight:700" : "") + '" onclick="pick(' + i + ')" ' + (answered ? "disabled" : "") + '>' + esc(o) + (answered && o === q.correct ? " ✓" : "") + '</button>';
+    }).join("") + '</div>';
+  } else {
+    body += '<div class="card mt"><p class="tiny">한국어</p><h2>' + esc(q.ko) + '</h2></div>' +
+      '<div class="slot mt zh" aria-label="내가 만든 문장">' + (quiz.built.length ? quiz.built.map((t, k) => '<button class="tilebtn zh" onclick="unbuild(' + k + ')" ' + (answered ? "disabled" : "") + '>' + esc(q.tiles[t]) + '</button>').join("") : '<span class="tiny">아래 조각을 순서대로 눌러 보세요</span>') + '</div>' +
+      '<div class="tiles mt">' + q.tiles.map((t, k) => '<button class="tilebtn zh ' + (quiz.built.includes(k) ? "used" : "") + '" onclick="build(' + k + ')" ' + (answered ? "disabled" : "") + '>' + esc(t) + '</button>').join("") + '</div>' +
+      (answered ? "" : '<button class="btn red full mt2" onclick="checkBuild()" ' + (quiz.built.length ? "" : "disabled") + '>확인하기</button>');
+  }
+  if (answered) {
+    const ok = quiz.pick === q.correct || quiz.pick === true;
+    const ex = q.type === "build" ? { h: q.answer.join(""), p: "", k: q.ko } : q.explain;
+    body += '<div class="feedback ' + (ok ? "good" : "bad") + '"><b class="' + (ok ? "good" : "bad") + '">' + (ok ? "정답! +10 XP 🎉" : "아쉬워요! 정답을 확인해요.") + '</b>' +
+      '<div class="row mt"><span class="zh" style="font-size:22px;font-weight:800">' + esc(ex.h) + '</span>' + (ex.p ? py(ex.p) : "") +
+      '<button class="icon-btn" style="margin-left:auto" onclick="speak(\'' + esc(ex.h) + '\')">🔊</button></div><div class="muted">' + esc(ex.k) + '</div></div>' +
+      '<button class="btn red full mt" onclick="nextQ()">' + (quiz.i === quiz.qs.length - 1 ? "결과 보기" : "다음 문제 →") + '</button>';
+  }
+  render('<div class="qhead"><button class="link" onclick="go(\'' + (quiz.kind === "tone" ? "tones" : quiz.kind === "review" ? "review" : "lesson") + '\')">✕</button>' +
+    '<div class="progress"><div style="width:' + ((quiz.i + (answered ? 1 : 0)) / quiz.qs.length * 100) + '%"></div></div><span class="tiny">' + (quiz.i + 1) + '/' + quiz.qs.length + '</span></div>' +
+    '<p class="eyebrow mt2">' + title + '</p><h1 style="font-size:22px">' + esc(q.prompt) + '</h1>' + body);
+}
+function grade(ok, q, answerText) {
+  S.answered++;
+  if (ok) { quiz.score++; S.correct++; quiz.earned += 10; addXP(10); delete S.wrong[q.id]; }
+  else { const prev = S.wrong[q.id]; S.wrong[q.id] = { q: { ...q }, answer: answerText, count: (prev ? prev.count : 0) + 1 }; }
+  save(); quizView();
+}
+function pick(i) { if (quiz.pick !== null) return; const q = quiz.qs[quiz.i]; quiz.pick = q.options[i]; grade(quiz.pick === q.correct, q, quiz.pick); }
+function build(k) { if (quiz.pick !== null || quiz.built.includes(k)) return; quiz.built.push(k); speak(quiz.qs[quiz.i].tiles[k]); quizView(); }
+function unbuild(k) { if (quiz.pick !== null) return; quiz.built.splice(k, 1); quizView(); }
+function checkBuild() {
+  const q = quiz.qs[quiz.i], made = quiz.built.map(k => q.tiles[k]);
+  const ok = made.join("") === q.answer.join("");
+  quiz.pick = ok ? true : false;
+  q.correct = true;
+  grade(ok, q, made.join(" "));
+  if (ok) speak(q.answer.join(""));
+}
+function nextQ() {
+  if (quiz.i + 1 < quiz.qs.length) { quiz.i++; quiz.pick = null; quiz.built = []; quizView(); autoPlay(); window.scrollTo(0, 0); return; }
+  quiz.done = true;
+  const n = quiz.qs.length, sc = quiz.score;
+  if (quiz.kind === "lesson") {
+    const stars = sc === n ? 3 : sc >= n - 1 ? 2 : sc >= 6 ? 1 : 0;
+    S.stars[quiz.li] = Math.max(S.stars[quiz.li] || 0, stars);
+    if (sc >= 6 && !S.completed.includes(quiz.li)) { S.completed.push(quiz.li); addXP(30); quiz.earned += 30; quiz.first = true; }
+    quiz.stars = stars;
+  }
+  if (quiz.kind === "tone") S.toneBest = Math.max(S.toneBest, sc);
+  S.events.unshift({ d: today(), t: quiz.kind === "lesson" ? lessons[quiz.li].title : quiz.kind === "tone" ? "성조 훈련" : "오답 복습", s: sc, n, xp: quiz.earned });
+  S.events = S.events.slice(0, 30);
+  save(); quizView(); window.scrollTo(0, 0);
+}
+function resultView() {
+  const { score: sc, qs, kind } = quiz, n = qs.length, pass = kind === "lesson" ? sc >= 6 : kind === "tone" ? sc >= 6 : true;
+  render(
+    '<div class="hero" data-mark="' + (pass ? "棒" : "加") + '" style="text-align:center"><p class="eyebrow">결과</p>' +
+    '<h1 class="zh" style="font-size:34px;margin:6px 0">' + (pass ? "太棒了！" : "加油！") + '</h1>' +
+    (kind === "lesson" ? '<div style="font-size:34px;color:var(--gold);letter-spacing:4px">' + starText(quiz.stars) + '</div>' : "") +
+    '<p style="font-size:20px;font-weight:800">' + sc + ' / ' + n + ' 정답 · +' + quiz.earned + ' XP</p>' +
+    '<p class="mt">' + (kind === "lesson" ? (quiz.first ? "🎉 수업 완료! 다음 수업이 열렸어요." : pass ? "통과! 별 3개에 도전해 보세요." : "6문제 이상 맞히면 다음 수업이 열려요.") : kind === "tone" ? "최고 기록 " + S.toneBest + " / 8" : "맞힌 문제는 오답 노트에서 빠졌어요.") + '</p></div>' +
+    '<div class="stack mt2">' +
+    (kind === "lesson" && !pass ? '<button class="btn red full" onclick="startLessonQuiz(' + quiz.li + ')">다시 도전하기</button>' : "") +
+    (kind === "lesson" && pass && quiz.li + 1 < lessons.length ? '<button class="btn red full" onclick="openLesson(' + (quiz.li + 1) + ')">다음 수업 →</button>' : "") +
+    (kind === "tone" ? '<button class="btn red full" onclick="startToneQuiz()">한 번 더</button>' : "") +
+    '<button class="btn ghost full" onclick="go(\'' + (kind === "review" ? "review" : kind === "tone" ? "tones" : "learn") + '\')">돌아가기</button>' +
+    (Object.keys(S.wrong).length ? '<button class="btn ghost full" onclick="go(\'review\')">오답 노트 ' + Object.keys(S.wrong).length + '문제</button>' : "") + '</div>'
+  );
+}
+
+/* ---------- 성조 ---------- */
+function tonesView() {
+  const t = [["mā", "妈", "엄마", "1성", "높고 평평하게 쭉 →"], ["má", "麻", "삼", "2성", "아래에서 위로 ↗ (‘네?’ 하고 되물을 때처럼)"],
+             ["mǎ", "马", "말", "3성", "낮게 내려갔다가 살짝 올라가게 ↘↗"], ["mà", "骂", "꾸짖다", "4성", "위에서 아래로 뚝 ↘ (‘아!’ 하고 깨달을 때처럼)"],
+             ["ma", "吗", "~요? (의문)", "경성", "짧고 가볍게"]];
+  render(
+    '<button class="link" onclick="go(\'learn\')">← 수업 목록</button><h1 class="mt">병음과 성조</h1>' +
+    '<p class="muted">중국어는 같은 ma라도 높낮이에 따라 뜻이 완전히 달라져요. 카드를 눌러 비교해 보세요.</p>' +
+    '<div class="stack mt2">' + t.map(x =>
+      '<button class="card" style="text-align:left" onclick="speak(\'' + x[1] + '\')"><div class="between"><div class="row">' +
+      '<span class="zh t' + toneOf(x[0]) + '" style="font-size:34px;font-weight:900;width:54px">' + x[1] + '</span>' +
+      '<div><b class="t' + toneOf(x[0]) + '" style="font-size:20px">' + x[0] + '</b> <span class="tiny">' + x[2] + '</span><div class="tiny">' + x[3] + ' · ' + x[4] + '</div></div></div><span>🔊</span></div></button>').join("") + '</div>' +
+    '<div class="card mt"><b>앱 안의 병음 색깔</b><div class="row mt" style="flex-wrap:wrap;font-size:14px"><span class="t1">● 1성</span><span class="t2">● 2성</span><span class="t3">● 3성</span><span class="t4">● 4성</span><span class="t0">● 경성</span></div>' +
+    '<p class="tiny mt">성조 변화: 3성+3성 → 앞 글자는 2성 (你好 ní hǎo) · 不 + 4성 → bú · 一 + 1·2·3성 → yì</p></div>' +
+    '<button class="btn red full mt2" onclick="startToneQuiz()">🎧 듣고 맞히기 · 8문제</button>' +
+    '<p class="tiny mt" style="text-align:center">최고 기록 ' + S.toneBest + ' / 8</p>'
+  );
+}
+
+/* ---------- 단어장 + 플래시카드 ---------- */
+function wordsView() {
+  const list = wordTab === "saved" ? allWords.filter(w => S.saved.includes(w.id)) : allWords;
+  render(
+    '<h1>단어장</h1><p class="muted">수업 단어 ' + allWords.length + '개 · 저장 ' + S.saved.length + '개</p>' +
+    '<div class="row mt"><button class="chip ' + (wordTab === "all" ? "on" : "") + '" onclick="wordTab=\'all\';wordsView()">전체</button>' +
+    '<button class="chip ' + (wordTab === "saved" ? "on" : "") + '" onclick="wordTab=\'saved\';wordsView()">★ 저장</button></div>' +
+    '<button class="btn red full mt" onclick="startCards()">🃏 플래시카드로 외우기</button>' +
+    (list.length
+      ? lessons.map((l, li) => { const ws = list.filter(w => w.lesson === li); return ws.length ? '<h3 class="mt2">' + (li + 1) + '. ' + l.title + '</h3><div class="stack mt">' + ws.map(wordRow).join("") + '</div>' : ""; }).join("")
+      : '<div class="card empty mt2">아직 저장한 단어가 없어요.<br>수업이나 전체 목록에서 ☆를 눌러 보세요.</div>')
+  );
+}
+function startCards() {
+  const base = S.saved.length ? allWords.filter(w => S.saved.includes(w.id)) : allWords.filter(w => S.completed.includes(w.lesson) || w.lesson === Math.max(0, nextLesson()));
+  cards = { list: shuffle(base), i: 0, flipped: false, knew: 0, from: S.saved.length ? "저장한 단어" : "배운 단어" };
+  go("cards");
+}
+function cardsView() {
+  if (!cards) return startCards();
+  const back = '<button class="link" onclick="go(\'words\')">← 단어장</button>';
+  if (cards.i >= cards.list.length) {
+    return render(back + '<div class="hero mt" data-mark="记" style="text-align:center"><h1 class="zh">很好！</h1><p style="font-size:18px;font-weight:800">' + cards.list.length + '장 중 ' + cards.knew + '장을 알고 있어요</p><p>알아요 카드마다 +2 XP</p></div>' +
+      '<button class="btn red full mt2" onclick="startCards()">다시 섞어서 보기</button>');
+  }
+  const w = cards.list[cards.i];
+  render(back +
+    '<div class="between mt"><span class="tiny">' + cards.from + ' · ' + (cards.i + 1) + ' / ' + cards.list.length + '</span><span class="tiny">' + (S.known[w.id] ? "✓ 알아요 " + S.known[w.id] + "회" : "") + '</span></div>' +
+    '<div class="progress mt"><div style="width:' + (cards.i / cards.list.length * 100) + '%"></div></div>' +
+    '<div class="flash mt" onclick="flipCard()"><div><div class="hz zh">' + esc(w.h) + '</div>' +
+    (cards.flipped ? '<div style="font-size:20px">' + py(w.p) + '</div><div style="font-size:18px;margin-top:6px">' + esc(w.k) + '</div>' : '<p class="tiny mt">뜻을 떠올린 뒤 카드를 눌러 확인해요</p>') + '</div></div>' +
+    '<div class="row mt"><button class="btn ghost" style="flex:1" onclick="sayWord(\'' + w.id + '\')">🔊 듣기</button>' +
+    (cards.flipped ? '<button class="btn ghost" style="flex:1" onclick="cardNext(false)">다시 볼래요</button><button class="btn red" style="flex:1" onclick="cardNext(true)">알아요 ✓</button>'
+                   : '<button class="btn red" style="flex:2" onclick="flipCard()">정답 보기</button>') + '</div>'
+  );
+}
+function flipCard() { cards.flipped = !cards.flipped; if (cards.flipped) sayWord(cards.list[cards.i].id); cardsView(); }
+function cardNext(knew) {
+  const w = cards.list[cards.i];
+  if (knew) { cards.knew++; S.known[w.id] = (S.known[w.id] || 0) + 1; addXP(2); }
+  else cards.list.push(w); // 모르는 카드는 뒤에 한 번 더 나와요
+  cards.i++; cards.flipped = false; save(); cardsView();
+}
+
+/* =========================================================
+   7. 회화 (미션 + 자유 회화)
+   ★ 다음 단계: teacherReply() 함수를 Cloudflare Workers AI 호출로 바꾸면
+     실제 AI 선생님이 돼요. 화면 코드는 그대로 쓸 수 있어요.
+   ========================================================= */
+let chatMode = "mission", missionIdx = 0, missionDone = false, log = [], busy = false;
+const normalize = s => s.replace(/[\s。！？?!，,、.~]/g, "");
+const hasKorean = s => /[가-힣]/.test(s);
+
+function resetChat() {
+  log = []; missionDone = false;
+  if (chatMode === "mission") { const m = missions[missionIdx]; log.push({ who: "ai", h: m.teacher[0], p: m.teacher[1], k: m.teacher[2] }); }
+  else log.push({ who: "ai", h: "你好！我是你的中文老师。", p: "nǐ hǎo! wǒ shì nǐ de Zhōngwén lǎoshī.", k: "안녕하세요! 저는 당신의 중국어 선생님이에요. 한국어로 말해도 괜찮아요." });
+}
+function chatView() {
+  if (!log.length) resetChat();
+  const m = missions[missionIdx];
+  const chips = chatMode === "free" ? ["안녕하세요", "고마워요", "이름이 뭐예요?", "배고파요", "얼마예요?", "잘 가요"] : [];
+  render(
+    '<h1>회화 교실</h1><p class="muted">중국어로 답해도 되고, 어려우면 한국어로 써도 돼요. 중국어로 바꿔서 알려 드려요.</p>' +
+    '<div class="row mt"><button class="chip ' + (chatMode === "mission" ? "on" : "") + '" onclick="setMode(\'mission\')">🎯 회화 미션</button>' +
+    '<button class="chip ' + (chatMode === "free" ? "on" : "") + '" onclick="setMode(\'free\')">💬 자유 회화</button></div>' +
+    (chatMode === "mission"
+      ? '<div class="card mt"><div class="between"><span class="eyebrow">MISSION ' + (missionIdx + 1) + ' / ' + missions.length + '</span><span class="tiny">' + missions.map((_, i) => i < missionIdx ? "●" : i === missionIdx ? "◉" : "○").join(" ") + '</span></div>' +
+        '<h3 class="mt">' + m.title + '</h3><p class="muted">🎯 ' + m.goal + '</p>' +
+        (missionDone ? '<button class="btn red full mt" onclick="nextMission()">' + (missionIdx + 1 < missions.length ? "다음 미션 →" : "처음 미션부터 다시") + '</button>' : '<button class="link mt" onclick="hint()">💡 힌트 보기</button>') + '</div>'
+      : '<p class="tiny mt">⚠️ 지금은 연습용 응답이에요. 정해진 표현만 알아들어요. (다음 단계에서 실제 AI 연결 예정)</p>') +
+    '<div class="msgs" id="msgs">' + log.map(msgHTML).join("") + (busy ? '<div class="msg typing"><span></span><span></span><span></span></div>' : "") + '</div>' +
+    '<div class="composer">' + (chips.length ? '<div class="chips">' + chips.map(c => '<button class="chip" onclick="quick(\'' + c + '\')">' + c + '</button>').join("") + '</div>' : "") +
+    '<form onsubmit="send(event)"><input id="msgIn" placeholder="한국어 또는 중국어로 입력" autocomplete="off" maxlength="200" aria-label="메시지"><button class="btn red">전송</button></form></div>'
+  );
+  const box = $("msgs"); if (box && log.length > 1) box.lastElementChild.scrollIntoView({ block: "end" });
+}
+function msgHTML(x, i) {
+  if (x.who === "me") return '<div class="msg me">' + esc(x.text) + '</div>';
+  if (x.who === "note") return '<div class="msg ' + (x.ok ? "ok" : "tip") + '">' + esc(x.text) + '</div>';
+  return '<div class="msg ' + (x.who === "tip" ? "tip" : "") + '">' + (x.title ? '<div class="tiny">' + esc(x.title) + '</div>' : "") +
+    '<div class="hz zh">' + esc(x.h) + '</div>' + py(x.p) + (x.k ? '<div class="ko">' + esc(x.k) + '</div>' : "") +
+    '<div class="acts"><button class="mini" onclick="sayMsg(' + i + ')">🔊 듣기</button>' + (x.who === "tip" ? '<button class="mini red" onclick="sendZh(' + i + ')">➜ 중국어로 보내기</button>' : "") + '</div></div>';
+}
+function sayMsg(i) { speak(log[i].h); }
+function sendZh(i) { submit(log[i].h); }
+function quick(t) { submit(t); }
+function setMode(mode) { if (mode !== chatMode) { chatMode = mode; resetChat(); chatView(); } }
+function nextMission() { missionIdx = (missionIdx + 1) % missions.length; resetChat(); chatView(); }
+function hint() { const m = missions[missionIdx]; log.push({ who: "tip", title: "💡 이렇게 말해 보세요" + (m.sayNote ? " · " + m.sayNote : ""), h: m.say[0], p: m.say[1] }); chatView(); }
+function send(e) { e.preventDefault(); const v = $("msgIn").value.trim(); if (v) submit(v, true); }
+
+async function submit(text, typed) {
+  if (busy) return;
+  log.push({ who: "me", text }); busy = true; chatView();
+  const replies = await teacherReply(text);
+  await new Promise(r => setTimeout(r, 550));
+  busy = false; log.push(...replies); chatView();
+  const last = [...replies].reverse().find(r => r.who === "ai"); if (last) speak(last.h);
+  const q = $("msgIn"); if (q && typed) q.focus();
+}
+
+// 선생님 답장 만들기 (지금은 규칙 기반)
+async function teacherReply(text) {
+  const clean = normalize(text);
+  if (chatMode === "mission") {
+    const m = missions[missionIdx];
+    if (missionDone) return [{ who: "note", text: "미션을 이미 완료했어요! 위의 ‘다음 미션’을 눌러 보세요.", ok: true }];
+    if (m.accept.test(clean)) {
+      missionDone = true; addXP(15);
+      return [{ who: "ai", h: m.reply[0], p: m.reply[1], k: m.reply[2] }, { who: "note", text: "🎉 미션 성공! +15 XP", ok: true }];
     }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "zh-CN";
-    u.rate = 0.8;
-    speechSynthesis.speak(u);
+    if (hasKorean(text) && m.ko.some(k => text.includes(k)))
+      return [{ who: "tip", title: "💡 좋아요! 중국어로는 이렇게 말해요" + (m.sayNote ? " · " + m.sayNote : ""), h: m.say[0], p: m.say[1] }];
+    return [{ who: "note", text: "음… 이 미션에서는 다른 표현이 필요해요. 💡 힌트를 보거나 한국어로 말해 보세요." }];
   }
+  const rule = freeRules.find(r => r.keys.some(k => text.includes(k)));
+  if (!rule) return [{ who: "ai", h: "这句话我还在学习中。", p: "zhè jù huà wǒ hái zài xuéxí zhōng.", k: "이 말은 아직 배우는 중이에요. 아래 버튼의 표현으로 연습해 볼까요?" }];
+  const out = [];
+  if (hasKorean(text)) out.push({ who: "tip", title: "💡 중국어로는 이렇게 말해요", h: rule.say[0], p: rule.say[1] });
+  out.push({ who: "ai", h: rule.reply[0], p: rule.reply[1], k: rule.reply[2] });
+  return out;
+}
 
-  // ----- 화면 전환 -----
-  function showScreen(id) {
-    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-    document.getElementById(id).classList.add("active");
-    document.getElementById("inputBar").style.display = id === "chat" ? "flex" : "none";
-    window.scrollTo(0, 0);
-  }
+/* =========================================================
+   8. 기록
+   ========================================================= */
+function recordView() {
+  const lv = level(), acc = S.answered ? Math.round(S.correct / S.answered * 100) : 0;
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const vals = days.map(d => S.daily[dayKey(d)] || 0), max = Math.max(DAILY_GOAL, ...vals);
+  const wd = ["일", "월", "화", "수", "목", "금", "토"];
+  render(
+    '<h1>나의 기록</h1>' +
+    '<div class="hero mt" data-mark="级"><div class="between"><span class="eyebrow">LEVEL ' + lv + '</span><b>' + S.xp + ' XP</b></div>' +
+      '<h2 style="margin:6px 0 10px">' + levelName(lv) + '</h2><div class="progress" style="background:#ffffff30"><div style="background:#fff;width:' + (S.xp % 100) + '%"></div></div>' +
+      '<p class="tiny mt" style="color:#ffe3e3">다음 레벨까지 ' + (100 - S.xp % 100) + ' XP · 정답 +10 · 수업 통과 +30 · 미션 +15 · 카드 +2</p></div>' +
+    '<div class="card mt2"><div class="between"><b>최근 7일</b><span class="tiny">목표선 ' + DAILY_GOAL + ' XP</span></div>' +
+      '<div class="week mt">' + vals.map((v, i) => '<div class="bar ' + (i === 6 ? "today" : "") + '" style="height:' + Math.max(4, v / max * 100) + '%" title="' + v + ' XP"></div>').join("") + '</div>' +
+      '<div class="week-l tiny mt">' + days.map((d, i) => '<span>' + (i === 6 ? "오늘" : wd[d.getDay()]) + '</span>').join("") + '</div></div>' +
+    '<div class="grid2 mt2">' + stat("🔥 연속 학습", streak() + "일") + stat("📚 완료 수업", S.completed.length + "/" + lessons.length) +
+      stat("🎯 정답률", acc + "%") + stat("★ 저장 단어", S.saved.length + "개") + '</div>' +
+    '<div class="mt2">' + tile("↻", "오답 노트", Object.keys(S.wrong).length + "문제 복습 대기", "review") + '</div>' +
+    '<h2 class="mt2">최근 학습</h2><div class="card mt stack">' + (S.events.length ? S.events.slice(0, 10).map(e =>
+      '<div class="between"><div><b>' + esc(e.t) + '</b><div class="tiny">' + esc(e.d) + '</div></div><span class="good">' + e.s + '/' + e.n + ' · +' + e.xp + ' XP</span></div>').join("") : '<p class="muted">아직 기록이 없어요. 첫 수업을 시작해 보세요!</p>') + '</div>' +
+    '<h2 class="mt2">설정</h2><div class="card mt"><b>발음 속도</b><div class="row mt">' +
+      [["느리게", 0.6], ["보통", 0.8], ["빠르게", 1]].map(r => '<button class="chip ' + (S.rate === r[1] ? "on" : "") + '" onclick="setRate(' + r[1] + ')">' + r[0] + '</button>').join("") +
+      '</div><p class="tiny mt">기록은 이 기기의 브라우저에만 저장돼요. 휴대폰과 컴퓨터의 기록은 따로 쌓여요.</p>' +
+      '<button class="link mt" style="color:var(--muted)" onclick="resetAll()">학습 기록 초기화</button></div>'
+  );
+}
+function stat(l, v) { return '<div class="stat"><span class="tiny">' + l + '</span><b>' + v + '</b></div>'; }
+function setRate(r) { S.rate = r; save(); speak("你好"); recordView(); }
+function resetAll() { if (confirm("XP, 수업 진도, 단어장, 오답 노트를 모두 지울까요?")) { S = fresh(); save(); toast("기록을 초기화했어요."); recordView(); } }
 
-  // ----- 규칙 기반 응답 (나중에 실제 AI로 바꿀 부분) -----
-  // keys: 한국어나 중국어로 이런 말이 들어 있으면 이 규칙을 씁니다 (위에서부터 먼저 찾습니다)
-  // say: 사용자가 한 말을 중국어로 바꾼 표현 / reply: 선생님의 대답
-  const rules = [
-    { keys: ["잘가", "잘 가", "안녕히", "또 봐", "再见"],
-      say: { hanzi: "再见！", pinyin: "zài jiàn!" },
-      reply: { hanzi: "再见！明天见！", pinyin: "zài jiàn! míng tiān jiàn!", ko: "안녕히 가세요! 내일 봐요!" } },
-    { keys: ["안녕", "하이", "你好", "您好"],
-      say: { hanzi: "你好！", pinyin: "nǐ hǎo!" },
-      reply: { hanzi: "你好！你今天好吗？", pinyin: "nǐ hǎo! nǐ jīn tiān hǎo ma?", ko: "안녕하세요! 오늘 잘 지내요?" } },
-    { keys: ["잘 지내", "잘지내", "좋아", "괜찮", "很好"],
-      say: { hanzi: "我很好。", pinyin: "wǒ hěn hǎo." },
-      reply: { hanzi: "太好了！", pinyin: "tài hǎo le!", ko: "정말 잘됐네요!" } },
-    { keys: ["고마", "감사", "땡큐", "谢谢"],
-      say: { hanzi: "谢谢！", pinyin: "xiè xie!" },
-      reply: { hanzi: "不客气！", pinyin: "bú kè qi!", ko: "천만에요!" } },
-    { keys: ["미안", "죄송", "对不起"],
-      say: { hanzi: "对不起。", pinyin: "duì bu qǐ." },
-      reply: { hanzi: "没关系！", pinyin: "méi guān xi!", ko: "괜찮아요!" } },
-    { keys: ["이름", "名字"],
-      say: { hanzi: "你叫什么名字？", pinyin: "nǐ jiào shén me míng zi?" },
-      reply: { hanzi: "我叫你好老师。你叫什么名字？", pinyin: "wǒ jiào nǐ hǎo lǎo shī. nǐ jiào shén me míng zi?", ko: "저는 니하오 선생님이에요. 이름이 뭐예요?" } },
-    { keys: ["한국", "韩国"],
-      say: { hanzi: "我是韩国人。", pinyin: "wǒ shì hán guó rén." },
-      reply: { hanzi: "你是韩国人啊！欢迎！", pinyin: "nǐ shì hán guó rén a! huān yíng!", ko: "한국 사람이군요! 환영해요!" } },
-    { keys: ["배고파", "배고프", "饿"],
-      say: { hanzi: "我饿了。", pinyin: "wǒ è le." },
-      reply: { hanzi: "我们去吃饭吧！", pinyin: "wǒ men qù chī fàn ba!", ko: "우리 밥 먹으러 가요!" } },
-    { keys: ["얼마", "多少钱"],
-      say: { hanzi: "多少钱？", pinyin: "duō shao qián?" },
-      reply: { hanzi: "这个二十块。", pinyin: "zhè ge èr shí kuài.", ko: "이건 20위안이에요." } },
-    { keys: ["모르겠", "몰라", "이해", "不懂"],
-      say: { hanzi: "我不懂。", pinyin: "wǒ bù dǒng." },
-      reply: { hanzi: "没问题，我慢慢说。", pinyin: "méi wèn tí, wǒ màn man shuō.", ko: "괜찮아요, 천천히 말할게요." } },
-    { keys: ["중국어", "공부", "中文"],
-      say: { hanzi: "我在学中文。", pinyin: "wǒ zài xué zhōng wén." },
-      reply: { hanzi: "你真棒！加油！", pinyin: "nǐ zhēn bàng! jiā yóu!", ko: "정말 대단해요! 힘내요!" } }
-  ];
-  const fallback = { hanzi: "这句话我还在学习中。", pinyin: "zhè jù huà wǒ hái zài xué xí zhōng.", ko: "이 말은 아직 배우는 중이에요. 아래 예시 버튼을 눌러 보세요!" };
+/* ---------- 오답 노트 ---------- */
+function reviewView() {
+  const list = Object.values(S.wrong);
+  render(
+    '<button class="link" onclick="go(\'record\')">← 기록</button><h1 class="mt">오답 노트</h1><p class="muted">틀린 문제가 자동으로 모이고, 다시 맞히면 사라져요.</p>' +
+    (list.length
+      ? '<button class="btn red full mt" onclick="startReview()">오답 ' + list.length + '문제 다시 풀기 →</button><div class="stack mt2">' + list.map(x => {
+          const q = x.q, ans = q.type === "build" ? q.answer.join("") : q.correct;
+          return '<div class="card"><div class="tiny">' + esc(q.prompt) + (q.ko ? " · " + esc(q.ko) : "") + (q.show ? " · " + esc(q.show.h) : "") + (q.audio ? " · 🔊 " + esc(q.audio) : "") + '</div>' +
+            '<div class="bad mt">내 답: ' + esc(x.answer) + '</div><div class="good">정답: ' + esc(ans) + '</div><div class="tiny mt">틀린 횟수 ' + x.count + '회</div></div>';
+        }).join("") + '</div>'
+      : '<div class="card empty mt2">🎉 오답이 하나도 없어요!</div>')
+  );
+}
 
-  function getRule(text) {
-    for (const rule of rules) {
-      if (rule.keys.some(k => text.includes(k))) return rule;
-    }
-    return null;
-  }
-
-  // 중국어 한 줄(한자 + 병음 + 듣기 버튼)을 만듭니다
-  function chineseLine(hanzi, pinyin) {
-    const wrap = document.createElement("div");
-    wrap.innerHTML = "<div></div><div class='py'></div><button class='speak'>🔊 듣기</button>";
-    wrap.children[0].textContent = hanzi;
-    wrap.children[1].textContent = pinyin;
-    wrap.querySelector(".speak").onclick = () => speak(hanzi);
-    return wrap;
-  }
-
-  function addMessage(who, content) {
-    const box = document.createElement("div");
-    box.className = "msg " + who;
-    if (who === "me") {
-      box.textContent = content;
-    } else if (who === "tip") {
-      // 사용자가 한 말을 중국어로 알려 주는 말풍선
-      box.className = "msg ai tip";
-      const title = document.createElement("div");
-      title.className = "tip-title";
-      title.textContent = "💡 중국어로는 이렇게 말해요";
-      box.appendChild(title);
-      box.appendChild(chineseLine(content.hanzi, content.pinyin));
-    } else {
-      box.appendChild(chineseLine(content.hanzi, content.pinyin));
-      const ko = document.createElement("div");
-      ko.className = "ko";
-      ko.textContent = content.ko;
-      box.firstChild.insertBefore(ko, box.firstChild.querySelector(".speak"));
-    }
-    document.getElementById("messages").appendChild(box);
-    window.scrollTo(0, document.body.scrollHeight);
-  }
-
-  // 예시 버튼을 누르면 그 말을 바로 보냅니다
-  function quickSend(text) {
-    document.getElementById("userInput").value = text;
-    sendMessage();
-  }
-
-  function sendMessage() {
-    const input = document.getElementById("userInput");
-    const text = input.value.trim();
-    if (!text) return;
-    addMessage("me", text);
-    input.value = "";
-    const rule = getRule(text);
-    if (rule) {
-      // 1) 내가 한 말을 중국어로 알려 주고  2) 선생님이 중국어로 대답합니다
-      setTimeout(() => addMessage("tip", rule.say), 400);
-      setTimeout(() => addMessage("ai", rule.reply), 1000);
-    } else {
-      setTimeout(() => addMessage("ai", fallback), 500);
-    }
-  }
-
-  document.getElementById("userInput").addEventListener("keydown", e => {
-    if (e.key === "Enter") sendMessage();
-  });
-
-  // ----- 시작 -----
-  showPhrase();
-  addMessage("ai", { hanzi: "你好！我是你的中文老师。", pinyin: "nǐ hǎo! wǒ shì nǐ de zhōng wén lǎo shī.", ko: "안녕하세요! 저는 당신의 중국어 선생님이에요." });
+/* ---------- 시작 ---------- */
+go("home");
 </script>
 </body>
 </html>
