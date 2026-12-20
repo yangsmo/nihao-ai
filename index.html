@@ -1,1 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>你好 AI - AI와 함께 시작하는 나의 첫 중국어</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #1a1d24;
+    --card2: #232733;
+    --text: #e9ebf0;
+    --sub: #9aa0ad;
+    --accent: #ff5a5f;
+    --accent2: #ffb347;
+    --me: #3b82f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Noto Sans KR", "Noto Sans SC", sans-serif;
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+  }
+  .screen { display: none; padding: 20px 16px 100px; }
+  .screen.active { display: block; }
 
+  /* 홈 화면 */
+  .logo { font-size: 32px; font-weight: 800; }
+  .logo span { color: var(--accent); }
+  .tagline { color: var(--sub); margin: 6px 0 24px; font-size: 14px; }
+  .card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .label { color: var(--accent2); font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+  .hanzi { font-size: 40px; font-weight: 700; }
+  .pinyin { color: var(--accent2); font-size: 18px; margin: 6px 0; }
+  .meaning { color: var(--sub); font-size: 16px; }
+  .row { display: flex; gap: 10px; margin-top: 16px; }
+  button {
+    border: none; border-radius: 12px; padding: 12px 16px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    background: var(--card2); color: var(--text);
+  }
+  button.primary { background: var(--accent); color: #fff; }
+  button:active { transform: scale(0.97); }
+  .big-btn { width: 100%; padding: 18px; font-size: 17px; }
+
+  /* 회화 화면 */
+  .chat-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .chat-header h2 { font-size: 18px; }
+  .chat-header small { color: var(--sub); display: block; font-weight: 400; font-size: 12px; }
+  .back { padding: 8px 12px; }
+  #messages { display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 82%; padding: 12px 14px; border-radius: 16px; line-height: 1.5; }
+  .msg.ai { background: var(--card); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.me { background: var(--me); align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg .py { color: var(--accent2); font-size: 13px; }
+  .msg .ko { color: var(--sub); font-size: 13px; }
+  .msg .speak { margin-top: 6px; padding: 4px 10px; font-size: 12px; }
+  .input-bar {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    display: flex; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg); border-top: 1px solid var(--card2);
+  }
+  .input-bar input {
+    flex: 1; background: var(--card); color: var(--text);
+    border: 1px solid var(--card2); border-radius: 12px;
+    padding: 12px; font-size: 16px; outline: none;
+  }
+  .hint { color: var(--sub); font-size: 12px; text-align: center; margin: 8px 0 16px; }
+</style>
+</head>
+<body>
+
+<!-- ===== 홈 화면 ===== -->
+<section id="home" class="screen active">
+  <div class="logo">你好 <span>AI</span></div>
+  <p class="tagline">AI와 함께 시작하는 나의 첫 중국어</p>
+
+  <div class="card">
+    <div class="label">📅 오늘의 중국어</div>
+    <div class="hanzi" id="todayHanzi"></div>
+    <div class="pinyin" id="todayPinyin"></div>
+    <div class="meaning" id="todayMeaning"></div>
+    <div class="row">
+      <button class="primary" onclick="speak(today.hanzi)">🔊 발음 듣기</button>
+      <button onclick="nextPhrase()">다른 표현 ➜</button>
+    </div>
+  </div>
+
+  <button class="primary big-btn" onclick="showScreen('chat')">💬 AI 선생님과 대화하기</button>
+</section>
+
+<!-- ===== 회화 화면 ===== -->
+<section id="chat" class="screen">
+  <div class="chat-header">
+    <button class="back" onclick="showScreen('home')">←</button>
+    <h2>AI 선생님 <small>지금은 연습용 응답이에요</small></h2>
+  </div>
+  <p class="hint">你好, 谢谢, 再见 같은 말을 입력해 보세요</p>
+  <div id="messages"></div>
+</section>
+
+<div class="input-bar" id="inputBar" style="display:none">
+  <input id="userInput" type="text" placeholder="중국어로 입력해 보세요" autocomplete="off">
+  <button class="primary" onclick="sendMessage()">전송</button>
+</div>
+
+<script>
+  // ----- 오늘의 표현 목록 -----
+  const phrases = [
+    { hanzi: "你好", pinyin: "nǐ hǎo", meaning: "안녕하세요" },
+    { hanzi: "谢谢", pinyin: "xiè xie", meaning: "감사합니다" },
+    { hanzi: "再见", pinyin: "zài jiàn", meaning: "안녕히 가세요" },
+    { hanzi: "我是韩国人", pinyin: "wǒ shì hán guó rén", meaning: "저는 한국인이에요" },
+    { hanzi: "很高兴认识你", pinyin: "hěn gāo xìng rèn shi nǐ", meaning: "만나서 반가워요" },
+    { hanzi: "多少钱？", pinyin: "duō shao qián?", meaning: "얼마예요?" },
+    { hanzi: "我爱学中文", pinyin: "wǒ ài xué zhōng wén", meaning: "저는 중국어 공부를 좋아해요" }
+  ];
+
+  // 날짜에 따라 오늘의 표현을 고릅니다
+  let index = new Date().getDate() % phrases.length;
+  let today = phrases[index];
+
+  function showPhrase() {
+    today = phrases[index];
+    document.getElementById("todayHanzi").textContent = today.hanzi;
+    document.getElementById("todayPinyin").textContent = today.pinyin;
+    document.getElementById("todayMeaning").textContent = today.meaning;
+  }
+  function nextPhrase() {
+    index = (index + 1) % phrases.length;
+    showPhrase();
+  }
+
+  // ----- 발음 듣기 (브라우저 내장 음성) -----
+  function speak(text) {
+    if (!("speechSynthesis" in window)) {
+      alert("이 브라우저는 발음 듣기를 지원하지 않아요.");
+      return;
+    }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-CN";
+    u.rate = 0.8;
+    speechSynthesis.speak(u);
+  }
+
+  // ----- 화면 전환 -----
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    document.getElementById("inputBar").style.display = id === "chat" ? "flex" : "none";
+    window.scrollTo(0, 0);
+  }
+
+  // ----- 규칙 기반 응답 (나중에 실제 AI로 바꿀 부분) -----
+  const rules = [
+    { keys: ["你好", "您好", "안녕"], reply: { hanzi: "你好！你今天好吗？", pinyin: "nǐ hǎo! nǐ jīn tiān hǎo ma?", ko: "안녕하세요! 오늘 잘 지내요?" } },
+    { keys: ["我很好", "很好", "好"], reply: { hanzi: "太好了！", pinyin: "tài hǎo le!", ko: "정말 잘됐네요!" } },
+    { keys: ["谢谢", "감사"], reply: { hanzi: "不客气！", pinyin: "bú kè qi!", ko: "천만에요!" } },
+    { keys: ["再见", "잘가"], reply: { hanzi: "再见！明天见！", pinyin: "zài jiàn! míng tiān jiàn!", ko: "안녕히 가세요! 내일 봐요!" } },
+    { keys: ["名字", "이름"], reply: { hanzi: "我叫你好老师。你叫什么名字？", pinyin: "wǒ jiào nǐ hǎo lǎo shī. nǐ jiào shén me míng zi?", ko: "저는 니하오 선생님이에요. 이름이 뭐예요?" } },
+    { keys: ["韩国", "한국"], reply: { hanzi: "你是韩国人啊！欢迎！", pinyin: "nǐ shì hán guó rén a! huān yíng!", ko: "한국 사람이군요! 환영해요!" } }
+  ];
+  const fallback = { hanzi: "加油！再说一次吧。", pinyin: "jiā yóu! zài shuō yí cì ba.", ko: "힘내요! 한 번 더 말해 볼까요?" };
+
+  function getReply(text) {
+    for (const rule of rules) {
+      if (rule.keys.some(k => text.includes(k))) return rule.reply;
+    }
+    return fallback;
+  }
+
+  function addMessage(who, content) {
+    const box = document.createElement("div");
+    box.className = "msg " + who;
+    if (who === "me") {
+      box.textContent = content;
+    } else {
+      box.innerHTML =
+        "<div></div><div class='py'></div><div class='ko'></div>" +
+        "<button class='speak'>🔊 듣기</button>";
+      box.children[0].textContent = content.hanzi;
+      box.children[1].textContent = content.pinyin;
+      box.children[2].textContent = content.ko;
+      box.querySelector(".speak").onclick = () => speak(content.hanzi);
+    }
+    document.getElementById("messages").appendChild(box);
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  function sendMessage() {
+    const input = document.getElementById("userInput");
+    const text = input.value.trim();
+    if (!text) return;
+    addMessage("me", text);
+    input.value = "";
+    setTimeout(() => addMessage("ai", getReply(text)), 500);
+  }
+
+  document.getElementById("userInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") sendMessage();
+  });
+
+  // ----- 시작 -----
+  showPhrase();
+  addMessage("ai", { hanzi: "你好！我是你的中文老师。", pinyin: "nǐ hǎo! wǒ shì nǐ de zhōng wén lǎo shī.", ko: "안녕하세요! 저는 당신의 중국어 선생님이에요." });
+</script>
+</body>
+</html>
