@@ -226,6 +226,21 @@ nav.tabs button.on { color: var(--red); font-weight: 800; }
 .week .bar.today { background: var(--red); }
 .week-l { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
 
+/* 기억 복습 */
+.badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--panel2); color: var(--muted); }
+.badge.new { background: #2a1a1c; color: #ffb3b5; }
+.badge.hi { background: #13261b; color: var(--ok); }
+.badge.mid { background: #2b2412; color: var(--gold); }
+.badge.lo { background: #3a1719; color: var(--red); }
+.rate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.rate button { border-radius: 14px; padding: 10px 4px; font-weight: 800; font-size: 14px; display: grid; gap: 1px; background: var(--panel2); border: 1px solid var(--line); }
+.rate button small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.rate .r0 { border-color: #6b2f33; } .rate .r0 b { color: var(--red); }
+.rate .r1 b { color: var(--gold); } .rate .r2 b { color: var(--ok); } .rate .r3 b { color: var(--t4); }
+.curve text { fill: var(--muted); font-size: 10px; }
+.science p { margin-top: 8px; font-size: 14px; }
+.science b { color: var(--text); }
+.memo-mode { font-size: 12px; font-weight: 800; color: var(--gold); }
 .toast {
   position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 40;
   background: #fff; color: #1a1a1a; padding: 10px 16px; border-radius: 12px; font-size: 14px;
@@ -447,7 +462,7 @@ const wordById = Object.fromEntries(allWords.map(w => [w.id, w]));
    3. 학습 기록 저장 (이 기기의 브라우저에만 저장돼요)
    ========================================================= */
 const STORE = "nihao-ai-3";
-const fresh = () => ({ xp: 0, daily: {}, completed: [], stars: {}, saved: [], wrong: {}, known: {}, answered: 0, correct: 0, toneBest: 0, rate: 0.8, events: [] });
+const fresh = () => ({ xp: 0, daily: {}, completed: [], stars: {}, saved: [], wrong: {}, known: {}, srs: {}, answered: 0, correct: 0, toneBest: 0, rate: 0.8, events: [] });
 let S = fresh();
 try { const old = JSON.parse(localStorage.getItem(STORE) || "null"); if (old) S = { ...fresh(), ...old }; } catch (e) {}
 function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} $("xpPill").textContent = "✦ " + S.xp + " XP"; }
@@ -498,17 +513,70 @@ function py(p) {
 }
 
 /* =========================================================
+   4-1. 망각 곡선과 간격 반복 (Spaced Repetition)
+   - 단어마다 "기억 카드"를 만들어 마지막 복습 시간과 복습 간격(iv, 일)을 기록해요.
+   - 기억 강도(%)는 망각 곡선 공식으로 계산해요: R = 0.9 ^ (지난 날짜 / 복습 간격)
+     → 복습 예정일이 되면 기억 강도가 약 90%로 떨어지도록 간격을 정해요.
+   - 잘 기억할수록 다음 간격이 길어져요: 1일 → 3일 → 약 8일 → 약 20일 → …
+   ========================================================= */
+const DAY = 86400000, MIN = 60000;
+const LEARN_STEP = 10 * MIN;         // "다시"를 누르면 10분 뒤 다시 나와요
+function recall(c, now = Date.now()) {
+  if (!c) return 0;
+  const days = (now - c.last) / DAY;
+  const iv = c.iv > 0 ? c.iv : LEARN_STEP / DAY;
+  return Math.pow(0.9, days / iv);
+}
+// 평가(0 다시, 1 어려움, 2 알맞음, 3 쉬움)에 따라 다음 간격(일)을 계산해요
+function nextIv(c, g) {
+  if (g === 0) return 0;
+  if (!c || c.reps === 0) return [0, 1, 1, 4][g];
+  if (c.reps === 1 && g === 2) return 3;
+  if (g === 1) return Math.max(1, Math.round(c.iv * 1.2));
+  if (g === 2) return Math.max(c.iv + 1, Math.round(c.iv * c.ef));
+  return Math.max(c.iv + 2, Math.round(c.iv * c.ef * 1.3));
+}
+function schedule(id, g) {
+  const now = Date.now();
+  const c = S.srs[id] || { iv: 0, ef: 2.5, reps: 0, lapses: 0, last: now, due: now };
+  const iv = nextIv(c, g);
+  c.ef = Math.max(1.3, c.ef + [-0.2, -0.15, 0, 0.15][g]);
+  if (g === 0) { c.reps = 0; c.lapses++; } else c.reps++;
+  c.iv = iv; c.last = now;
+  c.due = now + (iv > 0 ? iv * DAY : LEARN_STEP);
+  S.srs[id] = c;
+}
+function introduce(id) { if (!S.srs[id]) { const now = Date.now(); S.srs[id] = { iv: 0, ef: 2.5, reps: 0, lapses: 0, last: now, due: now }; } }
+const dueIds = (now = Date.now()) => Object.keys(S.srs).filter(id => wordById[id] && S.srs[id].due <= now);
+function ivLabel(d) { return d <= 0 ? "10분" : d < 30 ? d + "일" : d < 365 ? Math.round(d / 30) + "개월" : Math.round(d / 365) + "년"; }
+function whenLabel(ts) {
+  const diff = ts - Date.now();
+  if (diff <= 0) return "지금";
+  if (diff < 60 * MIN) return Math.ceil(diff / MIN) + "분 뒤";
+  if (diff < 20 * 60 * MIN) return Math.ceil(diff / (60 * MIN)) + "시간 뒤";
+  return Math.round(diff / DAY) + "일 뒤";
+}
+// 단어 옆에 보여 줄 기억 상태 표시
+function memBadge(id) {
+  const c = S.srs[id];
+  if (!c) return '<span class="badge new">새 단어</span>';
+  if (c.reps === 0) return '<span class="badge lo">학습 중</span>';
+  const r = Math.round(recall(c) * 100), cls = r >= 90 ? "hi" : r >= 75 ? "mid" : "lo";
+  return '<span class="badge ' + cls + '">기억 ' + r + '%</span> <span class="tiny">' + (c.due <= Date.now() ? "복습할 때예요" : "다음 복습 " + whenLabel(c.due)) + '</span>';
+}
+
+/* =========================================================
    5. 화면 전환
    ========================================================= */
 let screen = "home", lessonIdx = 0, quiz = null, wordTab = "all", cards = null;
-const tabOf = { lesson: "learn", quiz: "learn", tones: "learn", review: "record", cards: "words" };
+const tabOf = { lesson: "learn", quiz: "learn", tones: "learn", review: "record", cards: "words", memory: "words" };
 
 function go(name) {
   if (screen === "quiz" && name !== "quiz" && quiz && !quiz.done && !confirm("퀴즈를 그만둘까요? 지금까지 푼 문제는 기록돼요.")) return;
   screen = name;
   document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === (tabOf[name] || name)));
   ({ home: homeView, learn: learnView, lesson: lessonView, quiz: quizView, tones: tonesView,
-     words: wordsView, cards: cardsView, chat: chatView, record: recordView, review: reviewView })[name]();
+     words: wordsView, cards: cardsView, memory: memoryView, chat: chatView, record: recordView, review: reviewView })[name]();
   save();
   window.scrollTo(0, 0);
 }
@@ -520,6 +588,21 @@ function ring(value, max, size = 64) {
   const r = 26, c = 2 * Math.PI * r, pct = Math.min(1, value / max);
   return '<svg class="ring" viewBox="0 0 64 64" style="width:' + size + 'px;height:' + size + 'px"><circle class="bg" cx="32" cy="32" r="' + r + '"/><circle class="fg" cx="32" cy="32" r="' + r + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - pct) + '" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" fill="#f3f1ee" font-size="14" font-weight="800">' + Math.round(pct * 100) + '%</text></svg>';
 }
+function reviewCard() {
+  const due = dueIds(), learned = Object.keys(S.srs).length;
+  if (!learned) return "";
+  if (due.length) {
+    const avg = Math.round(due.reduce((a, id) => a + recall(S.srs[id]), 0) / due.length * 100);
+    const newOnes = due.filter(id => S.srs[id].reps === 0).length, old = due.length - newOnes;
+    const title = old ? old + '개 단어가 잊혀 가고 있어요' : '방금 배운 단어 ' + newOnes + '개를 떠올려 볼까요?';
+    const sub = old ? '평균 기억 강도 ' + avg + '% · 지금 떠올리면 다음엔 더 오래 기억해요' : '배운 직후 한 번 더 떠올리면 기억이 훨씬 오래가요';
+    return '<div class="card mt" style="border-color:var(--red)"><div class="between"><div><span class="eyebrow">🧠 오늘의 복습 ' + due.length + '개</span><h2 style="margin-top:2px">' + title + '</h2>' +
+      '<p class="tiny">' + sub + '</p></div></div>' +
+      '<button class="btn red full mt" onclick="startMemory()">복습 시작 · 약 ' + Math.max(1, Math.ceil(due.length * 12 / 60)) + '분</button></div>';
+  }
+  const next = Object.values(S.srs).reduce((m, c) => Math.min(m, c.due), Infinity);
+  return '<div class="card mt"><span class="eyebrow">🧠 기억 복습</span><p class="mt">오늘 복습 완료! 다음 복습은 <b>' + whenLabel(next) + '</b>이에요.</p><p class="tiny">기억하고 있는 단어 ' + learned + '개</p></div>';
+}
 function greeting() { const h = new Date().getHours(); return h < 11 ? "早上好！" : h < 18 ? "你好！" : "晚上好！"; }
 function homeView() {
   const n = nextLesson(), todayXP = S.daily[today()] || 0;
@@ -527,6 +610,7 @@ function homeView() {
   const L = n < 0 ? null : lessons[n];
   render(
     '<p class="eyebrow">오늘의 학습</p><h1 class="zh">' + greeting() + '</h1><p class="muted">하루 10분, 중국어가 조금씩 자연스러워져요.</p>' +
+    reviewCard() +
     '<div class="card mt goal">' + ring(todayXP, DAILY_GOAL) +
       '<div style="flex:1"><b>오늘의 목표 ' + DAILY_GOAL + ' XP</b><div class="tiny">' + (todayXP >= DAILY_GOAL ? "🎉 오늘 목표 달성!" : "목표까지 " + (DAILY_GOAL - todayXP) + " XP 남았어요") + '</div>' +
       '<div class="tiny mt">🔥 연속 학습 ' + streak() + '일 · Lv.' + level() + '</div></div></div>' +
@@ -538,12 +622,12 @@ function homeView() {
     '<div class="grid2 mt2">' +
       tile("话", "회화 미션", missions.length + "개 상황 대화", "chat") +
       tile("ā", "성조 훈련", "듣고 맞히기", "tones") +
-      tile("字", "플래시카드", S.saved.length ? "저장 단어 " + S.saved.length + "개" : "전체 단어 복습", "cards") +
+      tile("忆", "기억 복습", dueIds().length ? dueIds().length + "개 복습할 때예요" : "망각 곡선 맞춤 복습", "memory") +
       tile("↻", "오답 노트", Object.keys(S.wrong).length + "문제 대기", "review") +
     '</div>'
   );
 }
-function tile(sym, t, d, to) { return '<button class="tile" onclick="' + (to === "cards" ? "startCards()" : "go('" + to + "')") + '"><span class="sym zh">' + sym + '</span><b>' + t + '</b><small>' + d + '</small></button>'; }
+function tile(sym, t, d, to) { return '<button class="tile" onclick="' + (to === "cards" ? "startCards()" : to === "memory" ? "startMemory()" : "go('" + to + "')") + '"><span class="sym zh">' + sym + '</span><b>' + t + '</b><small>' + d + '</small></button>'; }
 function sayWord(id) { const w = wordById[id]; if (w) speak(w.h); }
 
 /* ---------- 수업 목록 ---------- */
@@ -569,7 +653,7 @@ function openLesson(i) { if (!unlocked(i)) return; lessonIdx = i; go("lesson"); 
 /* ---------- 수업 내용 ---------- */
 function wordRow(w) {
   const on = S.saved.includes(w.id);
-  return '<div class="card word"><div><div class="hz zh">' + esc(w.h) + '</div>' + py(w.p) + '<div class="muted">' + esc(w.k) + '</div></div>' +
+  return '<div class="card word"><div><div class="hz zh">' + esc(w.h) + '</div>' + py(w.p) + '<div class="muted">' + esc(w.k) + '</div><div class="mt" style="margin-top:6px">' + memBadge(w.id) + '</div></div>' +
     '<div class="acts"><button class="icon-btn" onclick="sayWord(\'' + w.id + '\')" aria-label="발음 듣기">🔊</button>' +
     '<button class="icon-btn ' + (on ? "on" : "") + '" onclick="toggleSave(\'' + w.id + '\')" aria-label="단어 저장">' + (on ? "★" : "☆") + '</button></div></div>';
 }
@@ -609,10 +693,10 @@ function choiceQ(id, prompt, correct, pool, extra) {
 function makeLessonQuiz(li) {
   const ws = allWords.filter(w => w.lesson === li), meanings = ws.map(w => w.k), hanzis = ws.map(w => w.h);
   const order = shuffle(ws), qs = [];
-  order.slice(0, 3).forEach(w => qs.push(choiceQ("m" + w.id, "이 표현의 뜻은?", w.k, meanings, { show: w, explain: w })));
-  order.slice(3, 5).forEach(w => qs.push(choiceQ("r" + w.id, "‘" + w.k + "’를 중국어로?", w.h, hanzis, { zhOptions: true, explain: w })));
+  order.slice(0, 3).forEach(w => qs.push(choiceQ("m" + w.id, "이 표현의 뜻은?", w.k, meanings, { show: w, explain: w, wid: w.id })));
+  order.slice(3, 5).forEach(w => qs.push(choiceQ("r" + w.id, "‘" + w.k + "’를 중국어로?", w.h, hanzis, { zhOptions: true, explain: w, wid: w.id })));
   const listenN = lessons[li].build ? 2 : 3;
-  shuffle(ws).slice(0, listenN).forEach(w => qs.push(choiceQ("a" + w.id, "듣고 뜻을 고르세요.", w.k, meanings, { audio: w.h, explain: w })));
+  shuffle(ws).slice(0, listenN).forEach(w => qs.push(choiceQ("a" + w.id, "듣고 뜻을 고르세요.", w.k, meanings, { audio: w.h, explain: w, wid: w.id })));
   const b = lessons[li].build;
   if (b) qs.push({ id: "b" + li, type: "build", prompt: "문장을 만들어 보세요.", ko: b.ko, answer: b.answer, tiles: shuffle([...b.answer, ...b.extra]) });
   return qs;
@@ -668,6 +752,12 @@ function quizView() {
 }
 function grade(ok, q, answerText) {
   S.answered++;
+  // 퀴즈 결과도 기억 카드에 반영해요 (복습할 때가 된 단어만 간격을 늘려요)
+  if (q.wid) {
+    const c = S.srs[q.wid];
+    if (!ok) schedule(q.wid, 0);
+    else if (!c || c.reps === 0 || c.due <= Date.now()) schedule(q.wid, 2);
+  }
   if (ok) { quiz.score++; S.correct++; quiz.earned += 10; addXP(10); delete S.wrong[q.id]; }
   else { const prev = S.wrong[q.id]; S.wrong[q.id] = { q: { ...q }, answer: answerText, count: (prev ? prev.count : 0) + 1 }; }
   save(); quizView();
@@ -688,6 +778,7 @@ function nextQ() {
   quiz.done = true;
   const n = quiz.qs.length, sc = quiz.score;
   if (quiz.kind === "lesson") {
+    allWords.filter(w => w.lesson === quiz.li).forEach(w => introduce(w.id));
     const stars = sc === n ? 3 : sc >= n - 1 ? 2 : sc >= 6 ? 1 : 0;
     S.stars[quiz.li] = Math.max(S.stars[quiz.li] || 0, stars);
     if (sc >= 6 && !S.completed.includes(quiz.li)) { S.completed.push(quiz.li); addXP(30); quiz.earned += 30; quiz.first = true; }
@@ -710,6 +801,7 @@ function resultView() {
     (kind === "lesson" && !pass ? '<button class="btn red full" onclick="startLessonQuiz(' + quiz.li + ')">다시 도전하기</button>' : "") +
     (kind === "lesson" && pass && quiz.li + 1 < lessons.length ? '<button class="btn red full" onclick="openLesson(' + (quiz.li + 1) + ')">다음 수업 →</button>' : "") +
     (kind === "tone" ? '<button class="btn red full" onclick="startToneQuiz()">한 번 더</button>' : "") +
+    (kind === "lesson" ? '<p class="tiny" style="text-align:center">🧠 이 수업 단어 ' + lessons[quiz.li].words.length + '개가 기억 복습에 추가됐어요. 잊기 전에 알맞은 때 다시 물어볼게요.</p>' : "") +
     '<button class="btn ghost full" onclick="go(\'' + (kind === "review" ? "review" : kind === "tone" ? "tones" : "learn") + '\')">돌아가기</button>' +
     (Object.keys(S.wrong).length ? '<button class="btn ghost full" onclick="go(\'review\')">오답 노트 ' + Object.keys(S.wrong).length + '문제</button>' : "") + '</div>'
   );
@@ -741,7 +833,9 @@ function wordsView() {
     '<h1>단어장</h1><p class="muted">수업 단어 ' + allWords.length + '개 · 저장 ' + S.saved.length + '개</p>' +
     '<div class="row mt"><button class="chip ' + (wordTab === "all" ? "on" : "") + '" onclick="wordTab=\'all\';wordsView()">전체</button>' +
     '<button class="chip ' + (wordTab === "saved" ? "on" : "") + '" onclick="wordTab=\'saved\';wordsView()">★ 저장</button></div>' +
-    '<button class="btn red full mt" onclick="startCards()">🃏 플래시카드로 외우기</button>' +
+    '<div class="grid2 mt"><button class="btn red" onclick="startMemory()">🧠 기억 복습' + (dueIds().length ? " · " + dueIds().length : "") + '</button>' +
+    '<button class="btn ghost" onclick="startCards()">🃏 자유 연습</button></div>' +
+    '<p class="tiny mt">기억 복습은 망각 곡선에 맞춰 잊어 가는 단어만 골라 물어봐요. 자유 연습은 원할 때 언제든 돌려 볼 수 있어요.</p>' +
     (list.length
       ? lessons.map((l, li) => { const ws = list.filter(w => w.lesson === li); return ws.length ? '<h3 class="mt2">' + (li + 1) + '. ' + l.title + '</h3><div class="stack mt">' + ws.map(wordRow).join("") + '</div>' : ""; }).join("")
       : '<div class="card empty mt2">아직 저장한 단어가 없어요.<br>수업이나 전체 목록에서 ☆를 눌러 보세요.</div>')
@@ -776,6 +870,65 @@ function cardNext(knew) {
   if (knew) { cards.knew++; S.known[w.id] = (S.known[w.id] || 0) + 1; addXP(2); }
   else cards.list.push(w); // 모르는 카드는 뒤에 한 번 더 나와요
   cards.i++; cards.flipped = false; save(); cardsView();
+}
+
+/* ---------- 기억 복습 (간격 반복 + 인출 연습 + 섞어서 연습) ---------- */
+let mem = null;
+const MODES = { h2k: "한자 → 뜻 떠올리기", k2h: "뜻 → 중국어로 말하기", audio: "듣고 뜻 떠올리기" };
+function startMemory(early) {
+  let ids = dueIds();
+  if (!ids.length && early) ids = Object.keys(S.srs).filter(id => wordById[id]);
+  ids = ids.sort((a, b) => recall(S.srs[a]) - recall(S.srs[b])).slice(0, 20); // 가장 많이 잊은 단어부터
+  const modes = Object.keys(MODES);
+  mem = { queue: shuffle(ids).map((id, i) => ({ id, mode: modes[i % 3] })), i: 0, show: false, done: 0, again: 0, early: !!early };
+  mem.queue = shuffle(mem.queue);
+  go("memory"); memAuto();
+}
+function memAuto() { const it = mem && mem.queue[mem.i]; if (it && it.mode === "audio" && !mem.show) setTimeout(() => sayWord(it.id), 300); }
+function memoryView() {
+  const back = '<button class="link" onclick="go(\'words\')">← 단어장</button>';
+  if (!mem || !mem.queue.length) {
+    const learned = Object.keys(S.srs).length;
+    const next = Object.values(S.srs).reduce((m, c) => Math.min(m, c.due), Infinity);
+    return render(back + '<h1 class="mt">기억 복습</h1>' + (learned
+      ? '<div class="card mt2 empty">🎉 지금 복습할 단어가 없어요.<br>다음 복습은 <b>' + whenLabel(next) + '</b>이에요.</div>' +
+        '<p class="tiny mt">너무 자주 복습하면 오히려 효과가 줄어요. 조금 잊어 갈 때 떠올리는 게 가장 오래 남아요.</p>' +
+        '<button class="btn ghost full mt" onclick="startMemory(true)">그래도 미리 복습하기</button>'
+      : '<div class="card mt2 empty">아직 기억 카드가 없어요.<br>수업 퀴즈를 끝내면 그 수업 단어가 추가돼요.</div><button class="btn red full mt" onclick="go(\'learn\')">수업 하러 가기</button>'));
+  }
+  if (mem.i >= mem.queue.length) {
+    const next = Object.values(S.srs).reduce((m, c) => Math.min(m, c.due), Infinity);
+    return render(back + '<div class="hero mt" data-mark="忆" style="text-align:center"><p class="eyebrow">복습 완료</p><h1 class="zh">记住了！</h1>' +
+      '<p style="font-size:18px;font-weight:800">' + mem.done + '번 떠올렸어요 · +' + mem.done * 3 + ' XP</p>' +
+      '<p class="mt">다음 복습: ' + whenLabel(next) + '</p></div>' +
+      '<div class="card mt2"><b>방금 한 복습이 왜 효과적일까요?</b><p class="tiny mt">정답을 보기 전에 스스로 떠올린 순간 기억이 강해져요(인출 연습). 그리고 잘 기억한 단어일수록 다음 복습 간격을 길게 잡아서, 적은 복습으로 오래 기억하게 해요(간격 반복).</p></div>' +
+      '<button class="btn ghost full mt2" onclick="go(\'record\')">내 망각 곡선 보기</button>');
+  }
+  const it = mem.queue[mem.i], w = wordById[it.id], c = S.srs[it.id];
+  let prompt = "";
+  if (it.mode === "h2k") prompt = '<div class="hz zh" style="font-size:52px">' + esc(w.h) + '</div><p class="tiny mt">무슨 뜻일까요? 속으로 먼저 떠올려 보세요.</p>';
+  if (it.mode === "k2h") prompt = '<div style="font-size:24px;font-weight:800">' + esc(w.k) + '</div><p class="tiny mt">중국어로 소리 내어 말해 보세요.</p>';
+  if (it.mode === "audio") prompt = '<button class="big-play" onclick="sayWord(\'' + w.id + '\')" aria-label="듣기">🔊</button><p class="tiny mt">들리는 단어의 뜻을 떠올려 보세요.</p>';
+  const answer = '<div class="mt2" style="border-top:1px solid var(--line);padding-top:16px">' + (it.mode === "h2k" ? "" : '<div class="hz zh">' + esc(w.h) + '</div>') + '<div style="font-size:18px">' + py(w.p) + '</div><div style="font-size:17px">' + esc(w.k) + '</div>' +
+    '<button class="icon-btn" style="margin:8px auto 0" onclick="sayWord(\'' + w.id + '\')">🔊</button></div>';
+  render(back +
+    '<div class="between mt"><span class="memo-mode">' + MODES[it.mode] + '</span><span class="tiny">' + (mem.i + 1) + ' / ' + mem.queue.length + '</span></div>' +
+    '<div class="progress mt"><div style="width:' + (mem.i / mem.queue.length * 100) + '%"></div></div>' +
+    '<div class="flash mt" onclick="' + (mem.show ? "" : "memShow()") + '"><div>' + prompt + (mem.show ? answer : "") + '</div></div>' +
+    '<p class="tiny mt" style="text-align:center">' + (c && c.reps ? "현재 기억 강도 " + Math.round(recall(c) * 100) + "% · 마지막 복습 " + Math.max(0, Math.round((Date.now() - c.last) / DAY)) + "일 전" : "처음 복습하는 단어예요") + '</p>' +
+    (mem.show
+      ? '<p class="tiny mt" style="text-align:center">얼마나 잘 떠올렸나요? 다음 복습 시기가 정해져요.</p><div class="rate mt">' +
+        ["다시", "어려움", "알맞음", "쉬움"].map((t, g) => '<button class="r' + g + '" onclick="rateMem(' + g + ')"><b>' + t + '</b><small>' + ivLabel(nextIv(c, g)) + '</small></button>').join("") + '</div>'
+      : '<button class="btn red full mt" onclick="memShow()">정답 확인</button>')
+  );
+}
+function memShow() { mem.show = true; sayWord(mem.queue[mem.i].id); memoryView(); }
+function rateMem(g) {
+  const it = mem.queue[mem.i];
+  schedule(it.id, g);
+  mem.done++; addXP(3);
+  if (g === 0) { mem.again++; mem.queue.push({ id: it.id, mode: it.mode === "h2k" ? "k2h" : "h2k" }); } // 다시 떠올리기
+  mem.i++; mem.show = false; save(); memoryView(); memAuto(); window.scrollTo(0, 0);
 }
 
 /* =========================================================
@@ -874,16 +1027,52 @@ function recordView() {
     '<div class="card mt2"><div class="between"><b>최근 7일</b><span class="tiny">목표선 ' + DAILY_GOAL + ' XP</span></div>' +
       '<div class="week mt">' + vals.map((v, i) => '<div class="bar ' + (i === 6 ? "today" : "") + '" style="height:' + Math.max(4, v / max * 100) + '%" title="' + v + ' XP"></div>').join("") + '</div>' +
       '<div class="week-l tiny mt">' + days.map((d, i) => '<span>' + (i === 6 ? "오늘" : wd[d.getDay()]) + '</span>').join("") + '</div></div>' +
+    curveCard() +
     '<div class="grid2 mt2">' + stat("🔥 연속 학습", streak() + "일") + stat("📚 완료 수업", S.completed.length + "/" + lessons.length) +
       stat("🎯 정답률", acc + "%") + stat("★ 저장 단어", S.saved.length + "개") + '</div>' +
     '<div class="mt2">' + tile("↻", "오답 노트", Object.keys(S.wrong).length + "문제 복습 대기", "review") + '</div>' +
     '<h2 class="mt2">최근 학습</h2><div class="card mt stack">' + (S.events.length ? S.events.slice(0, 10).map(e =>
       '<div class="between"><div><b>' + esc(e.t) + '</b><div class="tiny">' + esc(e.d) + '</div></div><span class="good">' + e.s + '/' + e.n + ' · +' + e.xp + ' XP</span></div>').join("") : '<p class="muted">아직 기록이 없어요. 첫 수업을 시작해 보세요!</p>') + '</div>' +
+    scienceCard() +
     '<h2 class="mt2">설정</h2><div class="card mt"><b>발음 속도</b><div class="row mt">' +
       [["느리게", 0.6], ["보통", 0.8], ["빠르게", 1]].map(r => '<button class="chip ' + (S.rate === r[1] ? "on" : "") + '" onclick="setRate(' + r[1] + ')">' + r[0] + '</button>').join("") +
       '</div><p class="tiny mt">기록은 이 기기의 브라우저에만 저장돼요. 휴대폰과 컴퓨터의 기록은 따로 쌓여요.</p>' +
       '<button class="link mt" style="color:var(--muted)" onclick="resetAll()">학습 기록 초기화</button></div>'
   );
+}
+// 앞으로 14일 동안 복습하지 않으면 기억이 어떻게 줄어드는지 그래프로 보여 줘요
+function curveCard() {
+  const ids = Object.keys(S.srs).filter(id => wordById[id]);
+  if (!ids.length) return '<div class="card mt2"><b>🧠 나의 망각 곡선</b><p class="tiny mt">수업 퀴즈를 끝내면 단어별 기억 강도와 망각 곡선이 여기에 나타나요.</p></div>';
+  const now = Date.now(), days = 14, W = 300, H = 140, L = 30, B = 20;
+  const avg = t => ids.reduce((a, id) => a + recall(S.srs[id], now + t * DAY), 0) / ids.length;
+  // 오늘 복습하면(알맞음) 간격이 늘어나서 곡선이 훨씬 천천히 내려가요
+  const after = ids.map(id => { const c = S.srs[id]; return c.due <= now ? Math.max(1, nextIv(c, 2)) : null; });
+  const reviewed = t => ids.reduce((a, id, k) => a + (after[k] ? Math.pow(0.9, t / after[k]) : recall(S.srs[id], now + t * DAY)), 0) / ids.length;
+  const X = t => L + t / days * (W - L - 6), Y = r => 6 + (1 - r) * (H - B - 6);
+  const path = f => [...Array(days * 2 + 1)].map((_, i) => (i ? "L" : "M") + X(i / 2).toFixed(1) + " " + Y(f(i / 2)).toFixed(1)).join(" ");
+  const now0 = avg(0), week = avg(7);
+  const groups = { hi: 0, mid: 0, lo: 0 };
+  ids.forEach(id => { const r = recall(S.srs[id]); groups[r >= 0.9 ? "hi" : r >= 0.75 ? "mid" : "lo"]++; });
+  return '<div class="card mt2"><div class="between"><b>🧠 나의 망각 곡선</b><span class="tiny">단어 ' + ids.length + '개</span></div>' +
+    '<svg class="curve mt" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%">' +
+      [1, 0.75, 0.5, 0.25].map(r => '<line x1="' + L + '" x2="' + W + '" y1="' + Y(r) + '" y2="' + Y(r) + '" stroke="#2b2f38"/><text x="0" y="' + (Y(r) + 3) + '">' + r * 100 + '%</text>').join("") +
+      [0, 7, 14].map(t => '<text x="' + (X(t) - (t === 14 ? 20 : 8)) + '" y="' + (H - 4) + '">' + (t ? t + "일" : "오늘") + '</text>').join("") +
+      (dueIds().length ? '<path d="' + path(reviewed) + '" fill="none" stroke="#5fd39a" stroke-width="2" stroke-dasharray="5 4"/>' : "") +
+      '<path d="' + path(avg) + '" fill="none" stroke="#ff5a5f" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="' + X(0) + '" cy="' + Y(now0) + '" r="4" fill="#ff5a5f"/></svg>' +
+    '<div class="row tiny" style="gap:14px;flex-wrap:wrap"><span><span style="color:var(--red)">━</span> 복습 안 하면</span>' + (dueIds().length ? '<span><span style="color:var(--ok)">┅</span> 오늘 복습하면</span>' : "") + '</div>' +
+    '<p class="mt">지금 평균 기억 강도 <b>' + Math.round(now0 * 100) + '%</b> · 복습 안 하면 1주 뒤 <b>' + Math.round(week * 100) + '%</b></p>' +
+    '<div class="row mt" style="flex-wrap:wrap;gap:6px"><span class="badge hi">튼튼 ' + groups.hi + '</span><span class="badge mid">흐려지는 중 ' + groups.mid + '</span><span class="badge lo">복습 필요 ' + groups.lo + '</span></div>' +
+    (dueIds().length ? '<button class="btn red full mt" onclick="startMemory()">지금 ' + dueIds().length + '개 복습하기</button>' : "") + '</div>';
+}
+function scienceCard() {
+  return '<div class="card mt2 science"><b>📖 이 앱의 학습 방법</b>' +
+    '<p>① <b>망각 곡선</b> — 사람은 배운 직후 가장 빨리 잊고, 시간이 지날수록 천천히 잊어요. (에빙하우스, 1885)</p>' +
+    '<p>② <b>간격 반복</b> — 잊어 갈 무렵 다시 떠올리면 기억이 더 단단해져요. 그래서 복습 간격을 1일 → 3일 → 약 1주 → 약 3주처럼 점점 늘려요.</p>' +
+    '<p>③ <b>인출 연습</b> — 다시 읽기보다 스스로 떠올려 보는 것이 기억에 더 효과적이에요. 그래서 정답을 바로 보여 주지 않아요.</p>' +
+    '<p>④ <b>섞어서 연습</b> — 한자 → 뜻, 뜻 → 중국어, 듣기를 섞어서 물어보면 실제 상황에서 더 잘 떠올라요.</p>' +
+    '<p class="tiny">기억 강도는 단어마다 “복습 예정일에 약 90%”가 되도록 계산한 추정치예요.</p></div>';
 }
 function stat(l, v) { return '<div class="stat"><span class="tiny">' + l + '</span><b>' + v + '</b></div>'; }
 function setRate(r) { S.rate = r; save(); speak("你好"); recordView(); }
