@@ -1169,7 +1169,7 @@ async function askAI(text) {
   // 미션 정답은 앱이 먼저 바로 확인해요
   const localPass = chatMode === "mission" && !missionDone && m.accept.test(clean);
   try {
-    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 20000);
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 40000); // 문법을 꼼꼼히 볼 때는 조금 오래 걸려요
     const res = await fetch(AI_URL, {
       method: "POST", signal: ctrl.signal, headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
